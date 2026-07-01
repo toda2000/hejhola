@@ -1,0 +1,48 @@
+# HejHola
+
+A Swedish-Spanish language learning PWA for two. One shared word bank, two profiles learning in opposite directions, minigames on top of a spaced repetition engine.
+
+Full PRD lives in the Tobias-OS vault at `projects/hejhola/prd.md`.
+
+## Stack
+
+- React + Vite + TypeScript, Tailwind CSS v4
+- Supabase: auth, Postgres with row-level security, called directly from the client
+- Netlify: static hosting, SPA redirect via `netlify.toml`
+
+## One-time setup
+
+### 1. Supabase
+
+1. Create a project at [supabase.com](https://supabase.com) (free tier).
+2. SQL Editor: run `supabase/migrations/001_init.sql`, then `supabase/seed.sql`.
+3. Authentication -> Users: create the two accounts (email + password). Signup is not exposed in the app.
+4. Authentication -> Sign In / Up: disable "Allow new users to sign up" (only the two dashboard-created accounts should exist).
+5. Project Settings -> API: copy the URL and anon key.
+
+### 2. Local dev
+
+```bash
+cp .env.example .env   # paste in URL + anon key
+npm install
+npm run dev
+```
+
+### 3. Netlify
+
+1. Push this repo to GitHub and import it in Netlify (build command and publish dir come from `netlify.toml`).
+2. Site settings -> Environment variables: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Deploy. Done.
+
+## Notes
+
+- The seed vocabulary leans neutral/Latin American Spanish (jugo, papa). Edit `supabase/seed.sql` rows or the data directly if your household says zumo and patata.
+- First login walks each user through onboarding: name, target language, and all Level 1 packs activated.
+- New words are capped at 10 per day per user; due reviews always come first.
+
+## Roadmap
+
+M1 (this): auth, profiles, seed packs, flashcards + SRS, Netlify deploy.
+M2: quiz games, XP, levels, streaks, custom words, personal packs, level gating.
+M3: scoreboard, weekly duel, arcade games.
+M4: listening games, PWA offline, polish.
