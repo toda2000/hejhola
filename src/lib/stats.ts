@@ -5,8 +5,6 @@ import type { Pack, Profile } from './types'
 // roughly 3 correct reviews. (Was 21 days; softened 2026-07-03 because
 // tier unlocks took a month+ of play.)
 export const MASTERED_INTERVAL_DAYS = 7
-// Share of previous-level words that must be mastered to unlock the next level.
-export const UNLOCK_THRESHOLD = 0.7
 
 interface SessionRow {
   user_id?: string
@@ -124,21 +122,14 @@ export async function fetchScoreboard(): Promise<ScoreboardEntry[]> {
     .sort((a, b) => b.stats.weekXp - a.stats.weekXp)
 }
 
-export interface LevelProgress {
-  level: number
+export interface TierMastery {
   mastered: number
   total: number
-  unlocked: boolean
 }
 
-// A shared pack of level N+1 unlocks when 70% of the words in the user's
-// ACTIVE shared level-N packs are mastered. Level 1 and personal packs are
-// always unlocked.
-export async function fetchLevelProgress(userId: string, packs: Pack[]): Promise<Map<number, LevelProgress>> {
-  const active = new Set(
-    ((await supabase.from('user_pack_state').select('pack_id').eq('user_id', userId).eq('active', true)).data ?? [])
-      .map((r) => r.pack_id),
-  )
+// Mastery progress per shared tier, purely informational: packs are never
+// locked (decided 2026-07-03), the tiers just group by difficulty.
+export async function fetchTierMastery(userId: string, packs: Pack[]): Promise<Map<number, TierMastery>> {
   const { data: srs } = await supabase
     .from('srs_state')
     .select('word_id, interval_days')
@@ -146,30 +137,16 @@ export async function fetchLevelProgress(userId: string, packs: Pack[]): Promise
     .gte('interval_days', MASTERED_INTERVAL_DAYS)
   const masteredWordIds = new Set((srs ?? []).map((r) => r.word_id))
 
-  const levels = [...new Set(packs.filter((p) => !p.owner_id).map((p) => p.level))].sort()
-  const result = new Map<number, LevelProgress>()
+  const shared = packs.filter((p) => !p.owner_id)
+  const levels = [...new Set(shared.map((p) => p.level))].sort()
+  const result = new Map<number, TierMastery>()
 
   for (const level of levels) {
-    if (level === 1) {
-      result.set(level, { level, mastered: 0, total: 0, unlocked: true })
-      continue
-    }
-    const prevPackIds = packs
-      .filter((p) => !p.owner_id && p.level === level - 1 && active.has(p.id))
-      .map((p) => p.id)
-    if (prevPackIds.length === 0) {
-      result.set(level, { level, mastered: 0, total: 0, unlocked: false })
-      continue
-    }
-    const { data: words } = await supabase.from('words').select('id').in('pack_id', prevPackIds)
+    const packIds = shared.filter((p) => p.level === level).map((p) => p.id)
+    const { data: words } = await supabase.from('words').select('id').in('pack_id', packIds)
     const total = (words ?? []).length
     const mastered = (words ?? []).filter((w) => masteredWordIds.has(w.id)).length
-    result.set(level, {
-      level,
-      mastered,
-      total,
-      unlocked: total > 0 && mastered / total >= UNLOCK_THRESHOLD,
-    })
+    result.set(level, { mastered, total })
   }
   return result
 }

@@ -3,8 +3,8 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { fetchLevelProgress, UNLOCK_THRESHOLD } from '../lib/stats'
-import type { LevelProgress } from '../lib/stats'
+import { fetchTierMastery } from '../lib/stats'
+import type { TierMastery } from '../lib/stats'
 import type { Pack } from '../lib/types'
 
 interface PackRow extends Pack {
@@ -16,7 +16,7 @@ export default function Packs() {
   const navigate = useNavigate()
   const [packs, setPacks] = useState<PackRow[]>([])
   const [active, setActive] = useState<Set<string>>(new Set())
-  const [levels, setLevels] = useState<Map<number, LevelProgress>>(new Map())
+  const [tiers, setTiers] = useState<Map<number, TierMastery>>(new Map())
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
@@ -31,7 +31,7 @@ export default function Packs() {
     const rows = (packsRes.data as PackRow[]) ?? []
     setPacks(rows)
     setActive(new Set((stateRes.data ?? []).filter((s) => s.active).map((s) => s.pack_id)))
-    setLevels(await fetchLevelProgress(session.user.id, rows))
+    setTiers(await fetchTierMastery(session.user.id, rows))
     setLoading(false)
   }, [session])
 
@@ -92,15 +92,14 @@ export default function Packs() {
         ) : (
           <>
             {sharedLevels.map((level) => {
-              const progress = levels.get(level)
-              const unlocked = progress?.unlocked ?? level === 1
+              const mastery = tiers.get(level)
               return (
                 <div key={level} className="mt-6">
                   <div className="flex items-baseline justify-between">
                     <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Tier {level}</p>
-                    {!unlocked && progress && (
+                    {mastery && mastery.total > 0 && (
                       <p className="text-xs text-slate-500">
-                        Locked: master {Math.round(UNLOCK_THRESHOLD * 100)}% of Tier {level - 1} ({progress.mastered}/{progress.total})
+                        {mastery.mastered}/{mastery.total} mastered
                       </p>
                     )}
                   </div>
@@ -110,7 +109,6 @@ export default function Packs() {
                         key={pack.id}
                         pack={pack}
                         isActive={active.has(pack.id)}
-                        locked={!unlocked}
                         onToggle={() => void toggle(pack.id)}
                         onOpen={() => navigate(`/packs/${pack.id}`)}
                       />
@@ -128,7 +126,6 @@ export default function Packs() {
                     key={pack.id}
                     pack={pack}
                     isActive={active.has(pack.id)}
-                    locked={false}
                     onToggle={() => void toggle(pack.id)}
                     onOpen={() => navigate(`/packs/${pack.id}`)}
                   />
@@ -199,47 +196,37 @@ export default function Packs() {
 function PackCard({
   pack,
   isActive,
-  locked,
   onToggle,
   onOpen,
 }: {
   pack: PackRow
   isActive: boolean
-  locked: boolean
   onToggle: () => void
   onOpen: () => void
 }) {
   const wordCount = pack.words[0]?.count ?? 0
   return (
     <div
-      onClick={locked ? undefined : onOpen}
-      className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition ${
-        locked
-          ? 'border-slate-800 bg-slate-900/50 opacity-60'
-          : isActive
-            ? 'cursor-pointer border-amber-400/50 bg-amber-400/5 active:scale-[0.98]'
-            : 'cursor-pointer border-slate-800 bg-slate-900 active:scale-[0.98]'
+      onClick={onOpen}
+      className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
+        isActive ? 'border-amber-400/50 bg-amber-400/5' : 'border-slate-800 bg-slate-900'
       }`}
     >
       <div>
         <p className="font-semibold text-slate-200">{pack.name}</p>
         <p className="mt-0.5 text-xs text-slate-500">{wordCount} words{pack.owner_id ? ' · personal' : ''}</p>
       </div>
-      {locked ? (
-        <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-500">Locked</span>
-      ) : (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onToggle()
-          }}
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            isActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
-          }`}
-        >
-          {isActive ? 'Active' : 'Off'}
-        </button>
-      )}
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggle()
+        }}
+        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+          isActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+        }`}
+      >
+        {isActive ? 'Active' : 'Off'}
+      </button>
     </div>
   )
 }
