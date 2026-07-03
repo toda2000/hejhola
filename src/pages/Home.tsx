@@ -11,6 +11,11 @@ const GAMES = [
   { path: '/games/choice', name: 'Multiple choice', desc: 'Pick the right translation.' },
   { path: '/games/type', name: 'Type it', desc: 'Write the translation yourself.' },
   { path: '/games/blank', name: 'Fill the blank', desc: 'Complete the sentence.' },
+  { path: '/games/memory', name: 'Memory match', desc: 'Find the Swedish-Spanish pairs.' },
+  { path: '/games/scramble', name: 'Scramble', desc: 'Unscramble the letters.' },
+  { path: '/games/blitz', name: 'Blitz', desc: '60 seconds, as many as you can.' },
+  { path: '/games/falling', name: 'Falling words', desc: 'Catch the translation before it lands.' },
+  { path: '/games/hangman', name: 'Hangman', desc: 'Guess the word letter by letter.' },
 ]
 
 export default function Home() {
@@ -109,6 +114,24 @@ export default function Home() {
               <p className="mt-0.5 text-sm text-slate-400">{g.desc}</p>
             </Link>
           ))}
+        </div>
+
+        <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Together</p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <Link
+            to="/scoreboard"
+            className="rounded-2xl border border-slate-800 bg-slate-900 p-4 transition active:scale-[0.98]"
+          >
+            <p className="font-semibold text-slate-200">Scoreboard</p>
+            <p className="mt-0.5 text-sm text-slate-400">Who's ahead this week.</p>
+          </Link>
+          <Link
+            to="/duel"
+            className="rounded-2xl border border-rose-500/40 bg-rose-500/5 p-4 transition active:scale-[0.98]"
+          >
+            <p className="font-semibold text-rose-300">Weekly duel</p>
+            <p className="mt-0.5 text-sm text-slate-400">Same words. One winner.</p>
+          </Link>
         </div>
 
         <Link

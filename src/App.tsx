@@ -9,6 +9,13 @@ import Flashcards from './pages/Flashcards'
 import MultipleChoice from './games/MultipleChoice'
 import TypeTranslation from './games/TypeTranslation'
 import FillBlank from './games/FillBlank'
+import MemoryMatch from './games/MemoryMatch'
+import Scramble from './games/Scramble'
+import Blitz from './games/Blitz'
+import FallingWords from './games/FallingWords'
+import Hangman from './games/Hangman'
+import Scoreboard from './pages/Scoreboard'
+import Duel from './pages/Duel'
 
 function Shell() {
   const { session, profile, loading } = useAuth()
@@ -33,6 +40,13 @@ function Shell() {
       <Route path="/games/choice" element={<MultipleChoice />} />
       <Route path="/games/type" element={<TypeTranslation />} />
       <Route path="/games/blank" element={<FillBlank />} />
+      <Route path="/games/memory" element={<MemoryMatch />} />
+      <Route path="/games/scramble" element={<Scramble />} />
+      <Route path="/games/blitz" element={<Blitz />} />
+      <Route path="/games/falling" element={<FallingWords />} />
+      <Route path="/games/hangman" element={<Hangman />} />
+      <Route path="/scoreboard" element={<Scoreboard />} />
+      <Route path="/duel" element={<Duel />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

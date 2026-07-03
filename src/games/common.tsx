@@ -9,6 +9,13 @@ import type { Grade, Language, Word } from '../lib/types'
 
 export type GamePhase = 'loading' | 'empty' | 'playing' | 'done'
 
+export function useLangs(): { target: Language; native: Language } {
+  const { profile } = useAuth()
+  const target = profile?.target_language ?? 'sv'
+  const native: Language = target === 'sv' ? 'es' : 'sv'
+  return { target, native }
+}
+
 export interface GameState {
   phase: GamePhase
   item: QueueItem | null

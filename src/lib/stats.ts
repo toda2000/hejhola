@@ -1,10 +1,16 @@
 import { supabase } from './supabase'
-import type { Pack } from './types'
+import type { Pack, Profile } from './types'
 
 // A word counts as mastered once its review interval reaches three weeks.
 export const MASTERED_INTERVAL_DAYS = 21
 // Share of previous-level words that must be mastered to unlock the next level.
 export const UNLOCK_THRESHOLD = 0.7
+
+interface SessionRow {
+  user_id?: string
+  xp: number
+  played_at: string
+}
 
 export interface UserStats {
   totalXp: number
@@ -12,6 +18,7 @@ export interface UserStats {
   xpIntoLevel: number
   xpForNextLevel: number
   todayXp: number
+  weekXp: number
   dailyGoal: number
   streak: number
 }
@@ -24,17 +31,10 @@ export function xpForLevel(level: number): number {
   return (level - 1) * (level - 1) * 100
 }
 
-export async function fetchUserStats(userId: string, dailyGoal: number): Promise<UserStats> {
-  const since = new Date()
-  since.setDate(since.getDate() - 366)
-  const { data, error } = await supabase
-    .from('game_sessions')
-    .select('xp, played_at')
-    .eq('user_id', userId)
-    .gte('played_at', since.toISOString())
-  if (error) throw error
-
-  const sessions = data ?? []
+// Streak: consecutive days hitting the goal, ending today or yesterday.
+// One missed day is forgiven ("streak freeze") once the run behind it is
+// at least 7 days.
+export function computeStats(sessions: SessionRow[], dailyGoal: number): UserStats {
   const totalXp = sessions.reduce((sum, s) => sum + s.xp, 0)
   const level = levelForXp(totalXp)
 
@@ -47,9 +47,11 @@ export async function fetchUserStats(userId: string, dailyGoal: number): Promise
   const today = new Date()
   const todayXp = xpByDay.get(localDateKey(today)) ?? 0
 
-  // Streak: consecutive days hitting the goal, ending today or yesterday.
-  // One missed day is forgiven ("streak freeze") once the run behind it
-  // is at least 7 days.
+  const weekStart = startOfIsoWeek(today)
+  const weekXp = sessions
+    .filter((s) => new Date(s.played_at) >= weekStart)
+    .reduce((sum, s) => sum + s.xp, 0)
+
   let streak = 0
   let freezeUsed = false
   const cursor = new Date(today)
@@ -73,9 +75,51 @@ export async function fetchUserStats(userId: string, dailyGoal: number): Promise
     xpIntoLevel: totalXp - xpForLevel(level),
     xpForNextLevel: xpForLevel(level + 1) - xpForLevel(level),
     todayXp,
+    weekXp,
     dailyGoal,
     streak,
   }
+}
+
+export async function fetchUserStats(userId: string, dailyGoal: number): Promise<UserStats> {
+  const since = new Date()
+  since.setDate(since.getDate() - 366)
+  const { data, error } = await supabase
+    .from('game_sessions')
+    .select('xp, played_at')
+    .eq('user_id', userId)
+    .gte('played_at', since.toISOString())
+  if (error) throw error
+  return computeStats(data ?? [], dailyGoal)
+}
+
+export interface ScoreboardEntry {
+  profile: Profile
+  stats: UserStats
+  mastered: number
+}
+
+// Both household members, side by side.
+export async function fetchScoreboard(): Promise<ScoreboardEntry[]> {
+  const since = new Date()
+  since.setDate(since.getDate() - 366)
+  const [profilesRes, sessionsRes, masteredRes] = await Promise.all([
+    supabase.from('profiles').select('*'),
+    supabase.from('game_sessions').select('user_id, xp, played_at').gte('played_at', since.toISOString()),
+    supabase.from('srs_state').select('user_id, word_id').gte('interval_days', MASTERED_INTERVAL_DAYS),
+  ])
+  const profiles = (profilesRes.data as Profile[]) ?? []
+  const sessions = (sessionsRes.data as SessionRow[]) ?? []
+  const mastered = masteredRes.data ?? []
+
+  return profiles
+    .filter((p) => p.target_language)
+    .map((profile) => ({
+      profile,
+      stats: computeStats(sessions.filter((s) => s.user_id === profile.id), profile.daily_goal),
+      mastered: mastered.filter((m) => m.user_id === profile.id).length,
+    }))
+    .sort((a, b) => b.stats.weekXp - a.stats.weekXp)
 }
 
 export interface LevelProgress {
@@ -130,4 +174,22 @@ export async function fetchLevelProgress(userId: string, packs: Pack[]): Promise
 
 function localDateKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+}
+
+export function startOfIsoWeek(d: Date): Date {
+  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const day = (out.getDay() + 6) % 7 // Monday = 0
+  out.setDate(out.getDate() - day)
+  return out
+}
+
+// ISO week key like 2026-W27.
+export function isoWeekKey(d: Date = new Date()): string {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  const day = (date.getUTCDay() + 6) % 7
+  date.setUTCDate(date.getUTCDate() - day + 3) // nearest Thursday
+  const year = date.getUTCFullYear()
+  const yearStart = new Date(Date.UTC(year, 0, 1))
+  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
+  return `${year}-W${String(week).padStart(2, '0')}`
 }

@@ -76,6 +76,26 @@ export function finishGame(
   }))
 }
 
+// Arcade games often need more words than are due. Queue items carry SRS
+// weight; padded pool words are for gameplay only (no SRS writes, so a
+// not-yet-due word never gets its interval reset by an arcade round).
+export interface ArcadeItem {
+  item: QueueItem
+  srsEligible: boolean
+}
+
+export function padItems(round: Round, filter: (w: Word) => boolean, count: number): ArcadeItem[] {
+  const queueItems: ArcadeItem[] = round.items
+    .filter((i) => filter(i.word))
+    .slice(0, count)
+    .map((item) => ({ item, srsEligible: true }))
+  const used = new Set(queueItems.map((i) => i.item.word.id))
+  const padded: ArcadeItem[] = shuffleArr(round.pool.filter((w) => filter(w) && !used.has(w.id)))
+    .slice(0, Math.max(0, count - queueItems.length))
+    .map((word) => ({ item: { word, srs: null }, srsEligible: false }))
+  return shuffleArr([...queueItems, ...padded])
+}
+
 // Distractors: same pack first, then anywhere in the pool.
 export function pickDistractors(pool: Word[], answer: Word, count: number): Word[] {
   const candidates = pool.filter((w) => w.id !== answer.id && w.sv !== answer.sv && w.es !== answer.es)

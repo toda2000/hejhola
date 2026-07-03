@@ -44,5 +44,5 @@ npm run dev
 
 M1 (done): auth, profiles, seed packs, flashcards + SRS.
 M2 (done): quiz games (multiple choice, type it, fill-in-the-blank), XP, levels, streaks, custom words, personal + shared packs, Level 2 packs with unlock gating.
-M3: scoreboard, weekly duel, arcade games.
+M3 (done): couple scoreboard, weekly duel (same 20 words, 3 games, one try each), arcade games (memory match, scramble, blitz, falling words, hangman).
 M4: listening games, PWA offline, polish.
