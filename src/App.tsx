@@ -4,7 +4,11 @@ import Login from './pages/Login'
 import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
 import Packs from './pages/Packs'
+import PackDetail from './pages/PackDetail'
 import Flashcards from './pages/Flashcards'
+import MultipleChoice from './games/MultipleChoice'
+import TypeTranslation from './games/TypeTranslation'
+import FillBlank from './games/FillBlank'
 
 function Shell() {
   const { session, profile, loading } = useAuth()
@@ -24,7 +28,11 @@ function Shell() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/packs" element={<Packs />} />
+      <Route path="/packs/:id" element={<PackDetail />} />
       <Route path="/flashcards" element={<Flashcards />} />
+      <Route path="/games/choice" element={<MultipleChoice />} />
+      <Route path="/games/type" element={<TypeTranslation />} />
+      <Route path="/games/blank" element={<FillBlank />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

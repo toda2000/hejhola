@@ -10,6 +10,8 @@ export interface Queue {
   items: QueueItem[]
   dueCount: number
   newCount: number
+  // Every word in the user's active packs; games use it for distractors.
+  pool: Word[]
 }
 
 const DEFAULT_NEW_PER_DAY = 10
@@ -24,7 +26,7 @@ export async function buildQueue(userId: string, newLimit: number = DEFAULT_NEW_
   if (packError) throw packError
 
   const packIds = (packState ?? []).map((p) => p.pack_id)
-  if (packIds.length === 0) return { items: [], dueCount: 0, newCount: 0 }
+  if (packIds.length === 0) return { items: [], dueCount: 0, newCount: 0, pool: [] }
 
   const { data: words, error: wordsError } = await supabase
     .from('words')
@@ -63,7 +65,7 @@ export async function buildQueue(userId: string, newLimit: number = DEFAULT_NEW_
   const newBudget = Math.max(0, newLimit - (introducedToday ?? 0))
   const newItems = shuffle(fresh).slice(0, newBudget)
   const items = [...shuffle(due), ...newItems]
-  return { items, dueCount: due.length, newCount: newItems.length }
+  return { items, dueCount: due.length, newCount: newItems.length, pool: (words ?? []) as Word[] }
 }
 
 function shuffle<T>(arr: T[]): T[] {

@@ -2,21 +2,35 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { buildQueue } from '../lib/queue'
+import { fetchUserStats } from '../lib/stats'
+import type { UserStats } from '../lib/stats'
 import { LANGUAGE_NAMES } from '../lib/types'
+
+const GAMES = [
+  { path: '/flashcards', name: 'Flashcards', desc: 'The classic. Flip and grade yourself.' },
+  { path: '/games/choice', name: 'Multiple choice', desc: 'Pick the right translation.' },
+  { path: '/games/type', name: 'Type it', desc: 'Write the translation yourself.' },
+  { path: '/games/blank', name: 'Fill the blank', desc: 'Complete the sentence.' },
+]
 
 export default function Home() {
   const { session, profile, signOut } = useAuth()
   const [counts, setCounts] = useState<{ due: number; fresh: number } | null>(null)
+  const [stats, setStats] = useState<UserStats | null>(null)
 
   useEffect(() => {
-    if (!session) return
+    if (!session || !profile) return
     buildQueue(session.user.id)
       .then((q) => setCounts({ due: q.dueCount, fresh: q.newCount }))
       .catch(() => setCounts({ due: 0, fresh: 0 }))
-  }, [session])
+    fetchUserStats(session.user.id, profile.daily_goal)
+      .then(setStats)
+      .catch(() => setStats(null))
+  }, [session, profile])
 
   if (!profile?.target_language) return null
   const total = counts ? counts.due + counts.fresh : null
+  const goalPct = stats ? Math.min(100, Math.round((stats.todayXp / stats.dailyGoal) * 100)) : 0
 
   return (
     <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
@@ -36,41 +50,74 @@ export default function Home() {
           </button>
         </div>
 
-        <div className="mt-8 rounded-3xl border border-slate-800 bg-slate-900 p-6">
+        {stats && (
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center">
+              <p className="text-2xl font-extrabold text-amber-400">{stats.level}</p>
+              <p className="mt-0.5 text-xs text-slate-500">Level</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center">
+              <p className="text-2xl font-extrabold text-orange-400">{stats.streak}</p>
+              <p className="mt-0.5 text-xs text-slate-500">Day streak</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-center">
+              <p className="text-2xl font-extrabold text-slate-200">{stats.totalXp}</p>
+              <p className="mt-0.5 text-xs text-slate-500">Total XP</p>
+            </div>
+          </div>
+        )}
+
+        {stats && (
+          <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-300">Today's goal</span>
+              <span className={goalPct >= 100 ? 'font-semibold text-emerald-400' : 'text-slate-400'}>
+                {stats.todayXp} / {stats.dailyGoal} XP
+              </span>
+            </div>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-all ${goalPct >= 100 ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                style={{ width: `${goalPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-4">
           {counts === null ? (
-            <p className="text-slate-400">Checking your queue...</p>
+            <p className="text-sm text-slate-400">Checking your queue...</p>
           ) : total === 0 ? (
-            <>
-              <p className="text-lg font-semibold text-slate-200">All caught up</p>
-              <p className="mt-1 text-sm text-slate-400">Nothing due right now. Nice work.</p>
-            </>
+            <p className="text-sm text-slate-400">All caught up. Nothing due right now.</p>
           ) : (
-            <>
-              <p className="text-lg font-semibold text-slate-200">
-                {counts.due} due, {counts.fresh} new
-              </p>
-              <p className="mt-1 text-sm text-slate-400">Cards waiting in your queue.</p>
-            </>
+            <p className="text-sm text-slate-300">
+              <span className="font-semibold text-slate-100">{counts.due} due</span> and{' '}
+              <span className="font-semibold text-slate-100">{counts.fresh} new</span> words in your queue.
+            </p>
           )}
-          <Link
-            to="/flashcards"
-            className="mt-5 block rounded-xl bg-amber-400 py-3 text-center font-semibold text-slate-950 transition active:scale-95"
-          >
-            Start flashcards
-          </Link>
+        </div>
+
+        <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Games</p>
+        <div className="mt-2 space-y-3">
+          {GAMES.map((g) => (
+            <Link
+              key={g.path}
+              to={g.path}
+              className="block rounded-2xl border border-slate-800 bg-slate-900 p-4 transition active:scale-[0.98]"
+            >
+              <p className="font-semibold text-slate-200">{g.name}</p>
+              <p className="mt-0.5 text-sm text-slate-400">{g.desc}</p>
+            </Link>
+          ))}
         </div>
 
         <Link
           to="/packs"
-          className="mt-4 block rounded-3xl border border-slate-800 bg-slate-900 p-6 transition active:scale-[0.98]"
+          className="mt-6 block rounded-2xl border border-slate-800 bg-slate-900 p-4 transition active:scale-[0.98]"
         >
           <p className="font-semibold text-slate-200">Word packs</p>
-          <p className="mt-1 text-sm text-slate-400">Choose what goes into your queue.</p>
+          <p className="mt-0.5 text-sm text-slate-400">Manage packs, add your own words.</p>
         </Link>
-
-        <p className="mt-10 text-center text-xs text-slate-600">
-          More games, streaks, and the duel are on the way.
-        </p>
       </div>
     </div>
   )

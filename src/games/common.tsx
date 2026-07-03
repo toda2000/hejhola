@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, submitAnswer } from '../lib/game'
+import type { Round } from '../lib/game'
+import type { QueueItem } from '../lib/queue'
+import { XP_PER_GRADE, isCorrect } from '../lib/srs'
+import type { Grade, Language, Word } from '../lib/types'
+
+export type GamePhase = 'loading' | 'empty' | 'playing' | 'done'
+
+export interface GameState {
+  phase: GamePhase
+  item: QueueItem | null
+  index: number
+  total: number
+  pool: Word[]
+  stats: { answered: number; correct: number; xp: number }
+  target: Language
+  native: Language
+  answer: (grade: Grade) => void
+}
+
+// One hook drives every quiz game: pulls a round from the SRS queue,
+// records each answer, and files the session when the round ends.
+export function useGameRound(gameType: string, itemFilter?: (item: QueueItem) => boolean): GameState {
+  const { session, profile } = useAuth()
+  const [phase, setPhase] = useState<GamePhase>('loading')
+  const [round, setRound] = useState<Round>({ items: [], pool: [] })
+  const [index, setIndex] = useState(0)
+  const [stats, setStats] = useState({ answered: 0, correct: 0, xp: 0 })
+  const startedAt = useRef(Date.now())
+  const shownAt = useRef(Date.now())
+
+  useEffect(() => {
+    if (!session) return
+    buildRound(session.user.id, 999)
+      .then((r) => {
+        const items = (itemFilter ? r.items.filter(itemFilter) : r.items).slice(0, 10)
+        setRound({ items, pool: r.pool })
+        setPhase(items.length === 0 ? 'empty' : 'playing')
+        startedAt.current = Date.now()
+        shownAt.current = Date.now()
+      })
+      .catch(() => setPhase('empty'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
+
+  const target = profile?.target_language ?? 'sv'
+  const native: Language = target === 'sv' ? 'es' : 'sv'
+
+  function answer(grade: Grade) {
+    if (!session || phase !== 'playing') return
+    const item = round.items[index]
+    submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
+    const nextStats = {
+      answered: stats.answered + 1,
+      correct: stats.correct + (isCorrect(grade) ? 1 : 0),
+      xp: stats.xp + XP_PER_GRADE[grade],
+    }
+    setStats(nextStats)
+    if (index + 1 >= round.items.length) {
+      const finalXp = nextStats.xp + COMPLETION_BONUS_XP
+      setStats({ ...nextStats, xp: finalXp })
+      setPhase('done')
+      finishGame(session.user.id, gameType, nextStats.correct, finalXp, startedAt.current)
+    } else {
+      setIndex(index + 1)
+      shownAt.current = Date.now()
+    }
+  }
+
+  return {
+    phase,
+    item: phase === 'playing' ? round.items[index] : null,
+    index,
+    total: round.items.length,
+    pool: round.pool,
+    stats,
+    target,
+    native,
+    answer,
+  }
+}
+
+export function GameChrome({ index, total, children }: { index: number; total: number; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-slate-950 px-6 pb-8 pt-6">
+      <div className="flex items-center justify-between text-sm text-slate-400">
+        <Link to="/" className="rounded-lg px-2 py-1 hover:text-slate-200">Quit</Link>
+        <span>{Math.min(index + 1, total)} / {total}</span>
+      </div>
+      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+        <div
+          className="h-full rounded-full bg-amber-400 transition-all"
+          style={{ width: `${total === 0 ? 0 : (index / total) * 100}%` }}
+        />
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export function CenterScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-950 px-6 text-center">
+      {children}
+    </div>
+  )
+}
+
+export function EmptyScreen({ message }: { message?: string }) {
+  return (
+    <CenterScreen>
+      <p className="text-lg font-semibold text-slate-200">All caught up</p>
+      <p className="mt-2 text-sm text-slate-400">
+        {message ?? 'No cards due right now. Come back later or activate more packs.'}
+      </p>
+      <Link to="/" className="mt-8 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200">Back home</Link>
+    </CenterScreen>
+  )
+}
+
+export function ResultScreen({ stats }: { stats: { answered: number; correct: number; xp: number } }) {
+  const navigate = useNavigate()
+  return (
+    <CenterScreen>
+      <p className="text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
+      <p className="mt-3 text-lg font-semibold text-slate-200">
+        {stats.correct} of {stats.answered} correct
+      </p>
+      <button
+        onClick={() => navigate('/')}
+        className="mt-8 rounded-xl bg-amber-400 px-8 py-3 font-semibold text-slate-950 transition active:scale-95"
+      >
+        Done
+      </button>
+    </CenterScreen>
+  )
+}

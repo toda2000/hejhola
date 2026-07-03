@@ -15,7 +15,7 @@ Full PRD lives in the Tobias-OS vault at `projects/hejhola/prd.md`.
 ### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. SQL Editor: run `supabase/migrations/001_init.sql`, then `supabase/seed.sql`.
+2. SQL Editor: run the files in `supabase/migrations/` in order (001, 002, ...), then the seed files: `seed.sql`, `seed_level2.sql`, `seed_examples.sql`. All seeds are idempotent.
 3. Authentication -> Users: create the two accounts (email + password). Signup is not exposed in the app.
 4. Authentication -> Sign In / Up: disable "Allow new users to sign up" (only the two dashboard-created accounts should exist).
 5. Project Settings -> API: copy the URL and anon key.
@@ -42,7 +42,7 @@ npm run dev
 
 ## Roadmap
 
-M1 (this): auth, profiles, seed packs, flashcards + SRS, Netlify deploy.
-M2: quiz games, XP, levels, streaks, custom words, personal packs, level gating.
+M1 (done): auth, profiles, seed packs, flashcards + SRS.
+M2 (done): quiz games (multiple choice, type it, fill-in-the-blank), XP, levels, streaks, custom words, personal + shared packs, Level 2 packs with unlock gating.
 M3: scoreboard, weekly duel, arcade games.
 M4: listening games, PWA offline, polish.

@@ -1,0 +1,86 @@
+import { supabase } from './supabase'
+import { buildQueue } from './queue'
+import type { QueueItem } from './queue'
+import { NEW_CARD, isCorrect, review } from './srs'
+import type { SrsResult } from './srs'
+import type { Grade, Word } from './types'
+
+export const ROUND_SIZE = 10
+export const COMPLETION_BONUS_XP = 5
+
+export interface Round {
+  items: QueueItem[]
+  pool: Word[]
+}
+
+// Games draw a round from the same SRS queue flashcards use, so every
+// game advances the same schedule.
+export async function buildRound(userId: string, size: number = ROUND_SIZE): Promise<Round> {
+  const queue = await buildQueue(userId)
+  return { items: queue.items.slice(0, size), pool: queue.pool }
+}
+
+// Record one answered word: update SRS state and log the review.
+// Fire-and-forget from games; a lost write costs one review, not the session.
+// Returns the new SRS fields so callers can requeue the card if needed.
+export function submitAnswer(
+  userId: string,
+  item: QueueItem,
+  grade: Grade,
+  gameType: string,
+  responseMs: number,
+): SrsResult {
+  const next = review(item.srs ?? { ...NEW_CARD }, grade)
+  void supabase.from('srs_state').upsert({
+    user_id: userId,
+    word_id: item.word.id,
+    ease: next.ease,
+    interval_days: next.interval_days,
+    reps: next.reps,
+    lapses: next.lapses,
+    due_at: next.due_at.toISOString(),
+    updated_at: new Date().toISOString(),
+  })
+  void supabase.from('review_log').insert({
+    user_id: userId,
+    word_id: item.word.id,
+    game_type: gameType,
+    grade,
+    correct: isCorrect(grade),
+    response_ms: responseMs,
+  })
+  return next
+}
+
+export function finishGame(
+  userId: string,
+  gameType: string,
+  score: number,
+  xp: number,
+  startedAtMs: number,
+): void {
+  void supabase.from('game_sessions').insert({
+    user_id: userId,
+    game_type: gameType,
+    score,
+    xp,
+    duration_s: Math.round((Date.now() - startedAtMs) / 1000),
+  })
+}
+
+// Distractors: same pack first, then anywhere in the pool.
+export function pickDistractors(pool: Word[], answer: Word, count: number): Word[] {
+  const candidates = pool.filter((w) => w.id !== answer.id && w.sv !== answer.sv && w.es !== answer.es)
+  const samePack = shuffleArr(candidates.filter((w) => w.pack_id === answer.pack_id))
+  const rest = shuffleArr(candidates.filter((w) => w.pack_id !== answer.pack_id))
+  return [...samePack, ...rest].slice(0, count)
+}
+
+export function shuffleArr<T>(arr: T[]): T[] {
+  const out = [...arr]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}

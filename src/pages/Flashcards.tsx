@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
 import type { QueueItem } from '../lib/queue'
-import { NEW_CARD, XP_PER_GRADE, isCorrect, review } from '../lib/srs'
+import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import type { Grade } from '../lib/types'
 
 type Phase = 'loading' | 'empty' | 'playing' | 'done'
@@ -47,9 +47,7 @@ export default function Flashcards() {
   async function grade(g: Grade) {
     if (!session) return
     const item = queue[index]
-    const current = item.srs ?? { ...NEW_CARD }
-    const next = review(current, g)
-    const responseMs = Date.now() - cardShownAt.current
+    const next = submitAnswer(session.user.id, item, g, 'flashcards', Date.now() - cardShownAt.current)
 
     const nextStats = {
       answered: stats.answered + 1,
@@ -58,40 +56,30 @@ export default function Flashcards() {
     }
     setStats(nextStats)
 
-    // Fire and continue; a lost write costs one review, not the session.
-    void supabase.from('srs_state').upsert({
-      user_id: session.user.id,
-      word_id: item.word.id,
-      ease: next.ease,
-      interval_days: next.interval_days,
-      reps: next.reps,
-      lapses: next.lapses,
-      due_at: next.due_at.toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    void supabase.from('review_log').insert({
-      user_id: session.user.id,
-      word_id: item.word.id,
-      game_type: 'flashcards',
-      grade: g,
-      correct: isCorrect(g),
-      response_ms: responseMs,
-    })
-
     // Failed cards come back at the end of this session.
-    const nextQueue = g === 'again' ? [...queue, { word: item.word, srs: { ...item.srs, ...next, due_at: next.due_at.toISOString(), user_id: session.user.id, word_id: item.word.id } }] : queue
+    const nextQueue =
+      g === 'again'
+        ? [
+            ...queue,
+            {
+              word: item.word,
+              srs: {
+                ...next,
+                due_at: next.due_at.toISOString(),
+                user_id: session.user.id,
+                word_id: item.word.id,
+              },
+            },
+          ]
+        : queue
 
     if (index + 1 >= nextQueue.length) {
+      const finalStats = { ...nextStats, xp: nextStats.xp + COMPLETION_BONUS_XP }
+      setStats(finalStats)
       setPhase('done')
       if (!finished.current) {
         finished.current = true
-        void supabase.from('game_sessions').insert({
-          user_id: session.user.id,
-          game_type: 'flashcards',
-          score: nextStats.correct,
-          xp: nextStats.xp,
-          duration_s: Math.round((Date.now() - startedAt.current) / 1000),
-        })
+        finishGame(session.user.id, 'flashcards', finalStats.correct, finalStats.xp, startedAt.current)
       }
     } else {
       setQueue(nextQueue)
