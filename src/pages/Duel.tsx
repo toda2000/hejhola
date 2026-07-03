@@ -96,11 +96,11 @@ export default function Duel() {
     <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
       <div className="mx-auto max-w-md">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-100">Weekly duel</h1>
+          <h1 className="text-xl font-bold text-slate-100">Daily duel</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">Home</Link>
         </div>
         <p className="mt-1 text-sm text-slate-400">
-          {duel.week} · same 20 words, same 3 games. One try per game.
+          {duel.week} · same 20 words, same 3 games. One try per game, new duel every day.
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -124,8 +124,8 @@ export default function Duel() {
               {myTotal === partnerTotal
                 ? 'Draw. Nobody does the dishes.'
                 : myTotal > partnerTotal
-                  ? 'You win this week!'
-                  : `${partner?.display_name} wins this week!`}
+                  ? 'You win today!'
+                  : `${partner?.display_name} wins today!`}
             </p>
           </div>
         )}

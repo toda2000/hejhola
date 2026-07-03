@@ -1,6 +1,5 @@
 import { supabase } from './supabase'
 import { shuffleArr } from './game'
-import { isoWeekKey } from './stats'
 import type { Word } from './types'
 
 export const DUEL_WORD_COUNT = 20
@@ -26,10 +25,17 @@ export interface DuelResult {
   score: number
 }
 
-// Fetch this week's duel, creating it (and freezing the word list) if this
+// One duel per day (was weekly; changed 2026-07-03 for more practice).
+// The `week` column now stores a local date key like 2026-07-03.
+function dayKey(d: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// Fetch today's duel, creating it (and freezing the word list) if this
 // player is first in. unique(week) makes the create race safe.
 export async function getOrCreateDuel(): Promise<Duel> {
-  const week = isoWeekKey()
+  const week = dayKey()
   const existing = await supabase.from('duels').select('*').eq('week', week).maybeSingle()
   if (existing.data) return existing.data as Duel
 

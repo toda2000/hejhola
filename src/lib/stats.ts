@@ -161,14 +161,3 @@ export function startOfIsoWeek(d: Date): Date {
   out.setDate(out.getDate() - day)
   return out
 }
-
-// ISO week key like 2026-W27.
-export function isoWeekKey(d: Date = new Date()): string {
-  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-  const day = (date.getUTCDay() + 6) % 7
-  date.setUTCDate(date.getUTCDate() - day + 3) // nearest Thursday
-  const year = date.getUTCFullYear()
-  const yearStart = new Date(Date.UTC(year, 0, 1))
-  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
-  return `${year}-W${String(week).padStart(2, '0')}`
-}

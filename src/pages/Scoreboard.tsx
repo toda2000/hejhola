@@ -70,7 +70,7 @@ export default function Scoreboard() {
           to="/duel"
           className="mt-6 block rounded-2xl border border-rose-500/40 bg-rose-500/5 p-4 transition active:scale-[0.98]"
         >
-          <p className="font-semibold text-rose-300">Weekly duel</p>
+          <p className="font-semibold text-rose-300">Daily duel</p>
           <p className="mt-0.5 text-sm text-slate-400">Same words, same games. Loser does the dishes.</p>
         </Link>
 
