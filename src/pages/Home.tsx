@@ -39,6 +39,7 @@ export default function Home() {
   const voiceAvailable = useVoiceAvailable(profile?.target_language ?? 'sv')
   const [sound, setSound] = useState(soundEnabled())
   const [milestone, setMilestone] = useState<number | null>(null)
+  const [mascotError, setMascotError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!session || !profile) return
@@ -109,13 +110,26 @@ export default function Home() {
         {picking && (
           <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
             <p className="text-sm font-semibold text-slate-300">Pick your study buddy</p>
+            {mascotError && <p className="mt-1 text-xs text-rose-400">{mascotError}</p>}
             <div className="mt-3 grid grid-cols-4 gap-2">
               {MASCOTS.map((m) => (
                 <button
                   key={m.kind}
                   onClick={async () => {
                     if (!session) return
-                    await supabase.from('profiles').update({ mascot: m.kind }).eq('id', session.user.id)
+                    const { error } = await supabase
+                      .from('profiles')
+                      .update({ mascot: m.kind })
+                      .eq('id', session.user.id)
+                    if (error) {
+                      setMascotError(
+                        error.code === '42703'
+                          ? 'Database not updated yet: run migration 004_mascot.sql in Supabase.'
+                          : error.message,
+                      )
+                      return
+                    }
+                    setMascotError(null)
                     await refreshProfile()
                     setPicking(false)
                   }}
