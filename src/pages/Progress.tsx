@@ -21,6 +21,7 @@ const GAME_NAMES: Record<string, string> = {
   duel: 'Duel',
   tricky: 'Tricky words',
   starred: 'Starred words',
+  articles: 'Articles',
 }
 
 interface DayBar {
@@ -145,7 +146,7 @@ export default function Progress() {
         ) : (
           <>
             <div className="mt-6 grid grid-cols-3 gap-3">
-              <StatTile value={String(totalReviews)} label="Reviews, 30 days" />
+              <StatTile value={String(totalReviews)} label="Answers, 30 days" />
               <StatTile
                 value={totalReviews > 0 ? `${Math.round(overallAccuracy * 100)}%` : '-'}
                 label="Accuracy, 30 days"
@@ -153,9 +154,9 @@ export default function Progress() {
               <StatTile value={String(wordsStarted)} label="Words started" />
             </div>
 
-            <Section title="Reviews per day">
+            <Section title="Answers per day">
               {totalReviews === 0 ? (
-                <Empty text="No reviews in the last 30 days. Go play something." />
+                <Empty text="No answers in the last 30 days. Go play something." />
               ) : (
                 <>
                   <div className="flex h-28 items-end gap-0.5">
@@ -177,8 +178,8 @@ export default function Progress() {
                   </div>
                   <p className="mt-2 h-4 text-xs text-slate-400">
                     {pickedDay
-                      ? `${pickedDay.label}: ${pickedDay.count} reviews`
-                      : `Tap a bar. Best day: ${maxDay} reviews.`}
+                      ? `${pickedDay.label}: ${pickedDay.count} answers`
+                      : `Tap a bar. Best day: ${maxDay} answers.`}
                   </p>
                 </>
               )}

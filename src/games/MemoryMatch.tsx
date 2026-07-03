@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, shuffleArr, submitAnswer } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect } from '../lib/sound'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen } from './common'
@@ -83,6 +83,8 @@ export default function MemoryMatch() {
       const arcade = items.current.get(card.wordId)
       if (arcade?.srsEligible) {
         submitAnswer(session.user.id, arcade.item, 'good', 'memory', 0)
+      } else {
+        logAnswer(session.user.id, card.wordId, true, 'memory', 0)
       }
       const nextMatched = new Set(matched).add(card.wordId)
       setMatched(nextMatched)

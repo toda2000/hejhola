@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { buildRound, finishGame, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
+import { buildRound, finishGame, logAnswer, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import type { Word } from '../lib/types'
@@ -84,6 +84,8 @@ export default function Blitz() {
     setPicked(wordId)
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, correct ? 'good' : 'again', 'blitz', 0)
+    } else {
+      logAnswer(session.user.id, current.item.word.id, correct, 'blitz', 0)
     }
     if (correct) {
       setScore((s) => s + 10 + combo * 2)

@@ -60,6 +60,26 @@ export function submitAnswer(
   return next
 }
 
+// Statistics-only logging for answers that must not touch the SRS
+// schedule (padded arcade words, article drills). Keeps the progress
+// page honest about all practice, not just due-queue reviews.
+export function logAnswer(
+  userId: string,
+  wordId: string,
+  correct: boolean,
+  gameType: string,
+  responseMs: number,
+): void {
+  fire(supabase.from('review_log').insert({
+    user_id: userId,
+    word_id: wordId,
+    game_type: gameType,
+    grade: correct ? 'good' : 'again',
+    correct,
+    response_ms: responseMs,
+  }))
+}
+
 export function finishGame(
   userId: string,
   gameType: string,

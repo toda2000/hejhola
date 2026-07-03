@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
@@ -78,6 +78,8 @@ export default function FallingWords() {
     setFeedback(isCorrect(grade) ? 'correct' : 'wrong')
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, grade, 'falling', 0)
+    } else {
+      logAnswer(session.user.id, current.item.word.id, isCorrect(grade), 'falling', 0)
     }
     const nextStats = {
       answered: stats.answered + 1,

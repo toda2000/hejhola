@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, shuffleArr, submitAnswer } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
@@ -67,6 +67,8 @@ export default function Scramble() {
     if (!session) return
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, grade, 'scramble', Date.now() - shownAt.current)
+    } else {
+      logAnswer(session.user.id, current.item.word.id, isCorrect(grade), 'scramble', Date.now() - shownAt.current)
     }
     const nextStats = {
       answered: stats.answered + 1,

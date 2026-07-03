@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { stripDiacritics } from '../lib/text'
@@ -71,6 +71,8 @@ export default function Hangman() {
     if (!session) return
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, grade, 'hangman', Date.now() - shownAt.current)
+    } else {
+      logAnswer(session.user.id, current.item.word.id, isCorrect(grade), 'hangman', Date.now() - shownAt.current)
     }
     const nextStats = {
       answered: stats.answered + 1,

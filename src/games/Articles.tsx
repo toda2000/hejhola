@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, shuffleArr } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, shuffleArr } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import type { Word } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
@@ -8,6 +8,7 @@ import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from '.
 const ROUND = 15
 
 interface Question {
+  wordId: string
   display: string
   answer: string
   choices: string[]
@@ -18,11 +19,11 @@ interface Question {
 function toQuestion(word: Word, target: 'sv' | 'es'): Question | null {
   if (target === 'sv') {
     if (!word.sv_article || word.sv.includes(' ')) return null
-    return { display: word.sv, answer: word.sv_article, choices: ['en', 'ett'] }
+    return { wordId: word.id, display: word.sv, answer: word.sv_article, choices: ['en', 'ett'] }
   }
   const match = word.es.match(/^(el|la|los|las)\s+(.+)$/i)
   if (!match) return null
-  return { display: match[2], answer: match[1].toLowerCase(), choices: ['el', 'la', 'los', 'las'] }
+  return { wordId: word.id, display: match[2], answer: match[1].toLowerCase(), choices: ['el', 'la', 'los', 'las'] }
 }
 
 // No SRS writes here: knowing "ett" is article skill, not translation
@@ -86,6 +87,7 @@ export default function Articles() {
     const correct = article === question.answer
     if (correct) playCorrect()
     else playWrong()
+    logAnswer(session.user.id, question.wordId, correct, 'articles', 0)
     setPicked(article)
     const nextStreak = correct ? streak + 1 : 0
     setStreak(nextStreak)

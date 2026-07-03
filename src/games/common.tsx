@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Mascot, useMascotKind } from '../components/Mascot'
 import { playCorrect, playFanfare, playWrong } from '../lib/sound'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import type { QueueItem } from '../lib/queue'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
@@ -66,6 +66,8 @@ export function useGameRound(gameType: string, wordFilter?: (word: Word) => bool
     else playWrong()
     if (srsEligible) {
       submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
+    } else {
+      logAnswer(session.user.id, item.word.id, isCorrect(grade), gameType, Date.now() - shownAt.current)
     }
     const nextStats = {
       answered: stats.answered + 1,
