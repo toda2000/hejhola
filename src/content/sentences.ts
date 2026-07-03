@@ -279,7 +279,7 @@ export const SENTENCES: SentenceItem[] = [
     id: 'es-bus-home',
     lang: 'es',
     prompt: 'Say you are going to take the bus home.',
-    chunks: ['Voy a', 'tomar', 'el autobús', 'a casa'],
+    chunks: ['Voy a', 'tomar', 'el bus', 'a casa'],
     explanation: 'Near future: ir a + infinitive. "Voy a tomar" = I am going to take.',
     tags: ['travel'],
   },
@@ -529,7 +529,7 @@ export const SENTENCES: SentenceItem[] = [
     id: 'es-bus-stops',
     lang: 'es',
     prompt: 'Ask if this bus stops here.',
-    chunks: ['¿Este autobús', 'para', 'aquí?'],
+    chunks: ['¿Este bus', 'para', 'aquí?'],
     tags: ['travel', 'questions'],
   },
   {

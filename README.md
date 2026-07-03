@@ -15,7 +15,7 @@ Full PRD lives in the Tobias-OS vault at `projects/hejhola/prd.md`.
 ### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. SQL Editor: run the files in `supabase/migrations/` in order (001, 002, ...), then the seed files: `seed.sql`, `seed_level2.sql`, `seed_level3.sql`, `seed_examples.sql`, `seed_examples2.sql`. All seeds are idempotent.
+2. SQL Editor: run the files in `supabase/migrations/` in order (001, 002, ...), then the seed files: `seed.sql`, `seed_level2.sql`, `seed_level3.sql`, `seed_examples.sql`, `seed_examples2.sql`, `seed_chilean.sql`. All seeds are idempotent.
 3. Authentication -> Users: create the two accounts (email + password). Signup is not exposed in the app.
 4. Authentication -> Sign In / Up: disable "Allow new users to sign up" (only the two dashboard-created accounts should exist).
 5. Project Settings -> API: copy the URL and anon key.
@@ -36,7 +36,7 @@ npm run dev
 
 ## Notes
 
-- The seed vocabulary leans neutral/Latin American Spanish (jugo, papa). Edit `supabase/seed.sql` rows or the data directly if your household says zumo and patata.
+- The Spanish is Chilean where dialects diverge (el auto, la palta, la frutilla, el computador) via `seed_chilean.sql`; the Spain-set boss scenarios keep peninsular vocabulary on purpose. Word rows are editable in-app when the household's native speaker disagrees.
 - First login walks each user through onboarding: name, target language, and all Level 1 packs activated.
 - New words are capped at 10 per day per user; due reviews always come first.
 
