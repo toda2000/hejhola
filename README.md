@@ -36,7 +36,7 @@ npm run dev
 
 ## Notes
 
-- The Spanish is Chilean where dialects diverge (el auto, la palta, la frutilla, el computador) via `seed_chilean.sql`; the Spain-set boss scenarios keep peninsular vocabulary on purpose. Word rows are editable in-app when the household's native speaker disagrees.
+- The Spanish is Chilean where dialects diverge (el auto, la palta, la frutilla, el computador) via `seed_chilean.sql`, and the Spanish boss scenarios are set in Chile (the feria, marraqueta, completos, pesos). Word rows are editable in-app when the household's native speaker disagrees.
 - First login walks each user through onboarding: name, target language, and all Level 1 packs activated.
 - New words are capped at 10 per day per user; due reviews always come first.
 
