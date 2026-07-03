@@ -100,30 +100,33 @@ function Llama() {
 function Raccoon() {
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full">
-      {/* ears */}
-      <ellipse cx="27" cy="27" rx="10" ry="9" fill="#a39c8f" transform="rotate(-15 27 27)" />
-      <ellipse cx="73" cy="27" rx="10" ry="9" fill="#a39c8f" transform="rotate(15 73 27)" />
-      <ellipse cx="28" cy="28" rx="5.5" ry="5" fill="#5a534a" transform="rotate(-15 28 28)" />
-      <ellipse cx="72" cy="28" rx="5.5" ry="5" fill="#5a534a" transform="rotate(15 72 28)" />
+      {/* ears: soft triangles with dark inner */}
+      <path d="M20 34 q-2 -15 10 -18 q9 4 10 15 z" fill="#9b948a" />
+      <path d="M80 34 q2 -15 -10 -18 q-9 4 -10 15 z" fill="#9b948a" />
+      <path d="M24 31 q-1 -9 6 -11 q5 3 6 9 z" fill="#59524a" />
+      <path d="M76 31 q1 -9 -6 -11 q-5 3 -6 9 z" fill="#59524a" />
       {/* head */}
-      <ellipse cx="50" cy="54" rx="26" ry="24" fill="#b3ac9e" />
-      {/* white cheeks / muzzle base */}
-      <ellipse cx="50" cy="63" rx="19" ry="16" fill="#f6f1e6" />
-      {/* mask */}
-      <path d="M27 47 q9 -7 17 -2 q3 -3 6 -3 q3 0 6 3 q8 -5 17 2 q1 6 -4 9 q-5 3 -12 0 q-3 3 -7 3 q-4 0 -7 -3 q-7 3 -12 0 q-5 -3 -4 -9 z" fill="#4b453d" />
-      {/* eyes */}
-      <ellipse cx="40" cy="50" rx="6" ry="5.4" fill="#fff" />
-      <ellipse cx="60" cy="50" rx="6" ry="5.4" fill="#fff" />
-      <circle cx="40" cy="50.5" r="3.2" fill="#1c1a16" />
-      <circle cx="60" cy="50.5" r="3.2" fill="#1c1a16" />
-      <circle cx="41.3" cy="49" r="1.2" fill="#fff" />
-      <circle cx="61.3" cy="49" r="1.2" fill="#fff" />
+      <ellipse cx="50" cy="53" rx="27" ry="25" fill="#9b948a" />
+      {/* cream face */}
+      <ellipse cx="50" cy="61" rx="21" ry="17" fill="#f5f0e5" />
+      {/* forehead stripe */}
+      <path d="M46.5 30 q3.5 -2 7 0 q0.5 6 -1 11 q-2.5 1.5 -5 0 q-1.5 -5 -1 -11 z" fill="#7b746a" />
+      {/* eye patches: tilted rounded ovals */}
+      <ellipse cx="38.5" cy="50" rx="9" ry="7" fill="#4e463d" transform="rotate(-14 38.5 50)" />
+      <ellipse cx="61.5" cy="50" rx="9" ry="7" fill="#4e463d" transform="rotate(14 61.5 50)" />
+      {/* eyes inside the patches */}
+      <ellipse cx="39" cy="50" rx="4.6" ry="4.2" fill="#fff" />
+      <ellipse cx="61" cy="50" rx="4.6" ry="4.2" fill="#fff" />
+      <circle cx="39.2" cy="50.6" r="2.7" fill="#1c1a16" />
+      <circle cx="60.8" cy="50.6" r="2.7" fill="#1c1a16" />
+      <circle cx="40.2" cy="49.4" r="1" fill="#fff" />
+      <circle cx="61.8" cy="49.4" r="1" fill="#fff" />
       {/* blush */}
-      <ellipse cx="33" cy="63" rx="4" ry="2.6" fill="#e3b3ae" opacity="0.8" />
-      <ellipse cx="67" cy="63" rx="4" ry="2.6" fill="#e3b3ae" opacity="0.8" />
-      {/* nose + smile */}
-      <ellipse cx="50" cy="63" rx="3.5" ry="2.8" fill="#33302b" />
-      <path d="M43 70 q7 5 14 0" stroke="#8f8677" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <ellipse cx="31" cy="61" rx="4" ry="2.5" fill="#e5b6b0" opacity="0.75" />
+      <ellipse cx="69" cy="61" rx="4" ry="2.5" fill="#e5b6b0" opacity="0.75" />
+      {/* nose + mouth */}
+      <path d="M46 61 q4 -2.6 8 0 q-1 4.4 -4 4.4 q-3 0 -4 -4.4 z" fill="#2e2a26" />
+      <path d="M50 65 q0 3 0 4 M50 69 q-3 3.5 -6 1 M50 69 q3 3.5 6 1" stroke="#7b746a" strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>
   )
 }
@@ -131,29 +134,35 @@ function Raccoon() {
 function Gorilla() {
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full">
-      {/* ears */}
-      <circle cx="20" cy="53" r="8.5" fill="#4a423b" />
-      <circle cx="80" cy="53" r="8.5" fill="#4a423b" />
-      <circle cx="20" cy="53" r="4.2" fill="#6b6058" />
-      <circle cx="80" cy="53" r="4.2" fill="#6b6058" />
+      {/* hair tuft */}
+      <path d="M44 26 q2 -6 6 -6 q-1 3 0 5 q2 -3 5 -3 q-1 4 -3 6 z" fill="#37332f" />
+      {/* ears: low on the sides */}
+      <circle cx="21" cy="56" r="8" fill="#4a4540" />
+      <circle cx="79" cy="56" r="8" fill="#4a4540" />
+      <circle cx="20.5" cy="56" r="4" fill="#7a7169" />
+      <circle cx="79.5" cy="56" r="4" fill="#7a7169" />
       {/* head */}
-      <ellipse cx="50" cy="50" rx="26" ry="25" fill="#4a423b" />
-      {/* brow ridge */}
-      <path d="M28 42 q22 -14 44 0 q-4 6 -22 6 q-18 0 -22 -6 z" fill="#3a332d" />
-      {/* face plate */}
-      <ellipse cx="50" cy="60" rx="21" ry="18" fill="#c9a98a" />
-      {/* eyes */}
-      <ellipse cx="41" cy="53" rx="5.4" ry="5" fill="#f4ece0" />
-      <ellipse cx="59" cy="53" rx="5.4" ry="5" fill="#f4ece0" />
-      <circle cx="41" cy="53.5" r="3" fill="#1c1a16" />
-      <circle cx="59" cy="53.5" r="3" fill="#1c1a16" />
-      <circle cx="42.2" cy="52" r="1.1" fill="#fff" />
-      <circle cx="60.2" cy="52" r="1.1" fill="#fff" />
-      {/* nostrils */}
-      <ellipse cx="45" cy="66" rx="2.6" ry="3.4" fill="#8a7358" />
-      <ellipse cx="55" cy="66" rx="2.6" ry="3.4" fill="#8a7358" />
+      <ellipse cx="50" cy="52" rx="27" ry="26" fill="#4a4540" />
+      {/* face plate: two brow lobes flowing into a rounded jaw */}
+      <path
+        d="M30 51 q0 -10 9.5 -10 q6 0 10.5 3.5 q4.5 -3.5 10.5 -3.5 q9.5 0 9.5 10 q0 5 -2.5 8.5 q3 10 -6 15.5 q-5.5 3.5 -11.5 3.5 q-6 0 -11.5 -3.5 q-9 -5.5 -6 -15.5 q-2.5 -3.5 -2.5 -8.5 z"
+        fill="#a2938a"
+      />
+      {/* eyes tucked under the brow lobes */}
+      <ellipse cx="40.5" cy="51.5" rx="5" ry="4.6" fill="#fff" />
+      <ellipse cx="59.5" cy="51.5" rx="5" ry="4.6" fill="#fff" />
+      <circle cx="40.8" cy="52" r="2.9" fill="#1c1a16" />
+      <circle cx="59.2" cy="52" r="2.9" fill="#1c1a16" />
+      <circle cx="41.8" cy="50.8" r="1" fill="#fff" />
+      <circle cx="60.2" cy="50.8" r="1" fill="#fff" />
+      {/* nose: soft bridge with comma nostrils */}
+      <path d="M45.5 62 q-2.5 3 -1 5.5 q1.5 2 3.5 0.5 q1 -3.5 -0.5 -6 q-1 -1 -2 0 z" fill="#6e5f55" />
+      <path d="M54.5 62 q2.5 3 1 5.5 q-1.5 2 -3.5 0.5 q-1 -3.5 0.5 -6 q1 -1 2 0 z" fill="#6e5f55" />
       {/* smile */}
-      <path d="M42 73 q8 6 16 0" stroke="#8a7358" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M43 74 q7 5.5 14 0" stroke="#6e5f55" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      {/* cheek shine */}
+      <ellipse cx="32.5" cy="63" rx="3.5" ry="2.2" fill="#b8a89e" opacity="0.7" />
+      <ellipse cx="67.5" cy="63" rx="3.5" ry="2.2" fill="#b8a89e" opacity="0.7" />
     </svg>
   )
 }
