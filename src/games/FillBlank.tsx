@@ -4,8 +4,8 @@ import { blankSentence, isAnswerCorrect } from '../lib/text'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 
 export default function FillBlank() {
-  const game = useGameRound('fill_blank', (item) =>
-    Boolean(item.word.sv_example && item.word.es_example),
+  const game = useGameRound('fill_blank', (word) =>
+    Boolean(word.sv_example && word.es_example),
   )
   const [input, setInput] = useState('')
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { COMPLETION_BONUS_XP, buildRound, finishGame, submitAnswer } from '../lib/game'
-import type { Round } from '../lib/game'
+import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
+import type { ArcadeItem } from '../lib/game'
 import type { QueueItem } from '../lib/queue'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import type { Grade, Language, Word } from '../lib/types'
@@ -28,12 +28,13 @@ export interface GameState {
   answer: (grade: Grade) => void
 }
 
-// One hook drives every quiz game: pulls a round from the SRS queue,
-// records each answer, and files the session when the round ends.
-export function useGameRound(gameType: string, itemFilter?: (item: QueueItem) => boolean): GameState {
+// One hook drives every quiz game. Due and new words come first and carry
+// SRS weight; when the daily queue is empty the round pads with not-yet-due
+// words (score and XP only), so a game is always playable.
+export function useGameRound(gameType: string, wordFilter?: (word: Word) => boolean): GameState {
   const { session, profile } = useAuth()
   const [phase, setPhase] = useState<GamePhase>('loading')
-  const [round, setRound] = useState<Round>({ items: [], pool: [] })
+  const [round, setRound] = useState<{ items: ArcadeItem[]; pool: Word[] }>({ items: [], pool: [] })
   const [index, setIndex] = useState(0)
   const [stats, setStats] = useState({ answered: 0, correct: 0, xp: 0 })
   const startedAt = useRef(Date.now())
@@ -43,7 +44,7 @@ export function useGameRound(gameType: string, itemFilter?: (item: QueueItem) =>
     if (!session) return
     buildRound(session.user.id, 999)
       .then((r) => {
-        const items = (itemFilter ? r.items.filter(itemFilter) : r.items).slice(0, 10)
+        const items = padItems(r, wordFilter ?? (() => true), 10)
         setRound({ items, pool: r.pool })
         setPhase(items.length === 0 ? 'empty' : 'playing')
         startedAt.current = Date.now()
@@ -58,8 +59,10 @@ export function useGameRound(gameType: string, itemFilter?: (item: QueueItem) =>
 
   function answer(grade: Grade) {
     if (!session || phase !== 'playing') return
-    const item = round.items[index]
-    submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
+    const { item, srsEligible } = round.items[index]
+    if (srsEligible) {
+      submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
+    }
     const nextStats = {
       answered: stats.answered + 1,
       correct: stats.correct + (isCorrect(grade) ? 1 : 0),
@@ -79,7 +82,7 @@ export function useGameRound(gameType: string, itemFilter?: (item: QueueItem) =>
 
   return {
     phase,
-    item: phase === 'playing' ? round.items[index] : null,
+    item: phase === 'playing' ? round.items[index].item : null,
     index,
     total: round.items.length,
     pool: round.pool,
@@ -121,7 +124,7 @@ export function EmptyScreen({ message }: { message?: string }) {
     <CenterScreen>
       <p className="text-lg font-semibold text-slate-200">All caught up</p>
       <p className="mt-2 text-sm text-slate-400">
-        {message ?? 'No cards due right now. Come back later or activate more packs.'}
+        {message ?? 'No words available. Activate some packs first.'}
       </p>
       <Link to="/" className="mt-8 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200">Back home</Link>
     </CenterScreen>
