@@ -1,8 +1,10 @@
 import { supabase } from './supabase'
 import type { Pack, Profile } from './types'
 
-// A word counts as mastered once its review interval reaches three weeks.
-export const MASTERED_INTERVAL_DAYS = 21
+// A word counts as mastered once its review interval reaches a week,
+// roughly 3 correct reviews. (Was 21 days; softened 2026-07-03 because
+// tier unlocks took a month+ of play.)
+export const MASTERED_INTERVAL_DAYS = 7
 // Share of previous-level words that must be mastered to unlock the next level.
 export const UNLOCK_THRESHOLD = 0.7
 
