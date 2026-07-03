@@ -138,9 +138,11 @@ export function EmptyScreen({ message }: { message?: string }) {
 export function ResultScreen({
   stats,
   summary,
+  children,
 }: {
   stats: { answered: number; correct: number; xp: number }
   summary?: string
+  children?: React.ReactNode
 }) {
   const navigate = useNavigate()
   const mascot = useMascotKind()
@@ -156,6 +158,7 @@ export function ResultScreen({
       <p className="mt-3 text-lg font-semibold text-slate-200">
         {summary ?? `${stats.correct} of ${stats.answered} correct`}
       </p>
+      {children}
       <button
         onClick={() => navigate('/')}
         className="mt-8 rounded-xl bg-amber-400 px-8 py-3 font-semibold text-slate-950 transition active:scale-95"

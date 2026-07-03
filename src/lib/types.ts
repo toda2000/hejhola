@@ -24,6 +24,7 @@ export interface Word {
   es: string
   sv_example: string | null
   es_example: string | null
+  sv_article: 'en' | 'ett' | null
 }
 
 export interface SrsState {

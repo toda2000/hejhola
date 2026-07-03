@@ -23,6 +23,8 @@ const GAMES = [
   { path: '/games/hangman', name: 'Hangman', desc: 'Guess the word letter by letter.' },
   { path: '/games/tricky', name: 'Tricky words', desc: 'Drill the words that keep escaping you.' },
   { path: '/games/starred', name: 'Starred words', desc: 'Practice your favorites.' },
+  { path: '/games/articles', name: 'Articles', desc: 'en or ett? el or la? Fast rounds.' },
+  { path: '/games/builder', name: 'Sentence builder', desc: 'Build real sentences from chunks.' },
 ]
 
 const LISTENING_GAMES = [
