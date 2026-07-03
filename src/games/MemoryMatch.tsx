@@ -54,7 +54,12 @@ export default function MemoryMatch() {
   const xp = pairCount * 2 + COMPLETION_BONUS_XP
 
   if (phase === 'done') {
-    return <ResultScreen stats={{ answered: moves, correct: pairCount, xp }} />
+    return (
+      <ResultScreen
+        stats={{ answered: moves, correct: pairCount, xp }}
+        summary={`${pairCount} pairs in ${moves} moves`}
+      />
+    )
   }
 
   function tap(index: number) {

@@ -128,13 +128,19 @@ export function EmptyScreen({ message }: { message?: string }) {
   )
 }
 
-export function ResultScreen({ stats }: { stats: { answered: number; correct: number; xp: number } }) {
+export function ResultScreen({
+  stats,
+  summary,
+}: {
+  stats: { answered: number; correct: number; xp: number }
+  summary?: string
+}) {
   const navigate = useNavigate()
   return (
     <CenterScreen>
       <p className="text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
       <p className="mt-3 text-lg font-semibold text-slate-200">
-        {stats.correct} of {stats.answered} correct
+        {summary ?? `${stats.correct} of ${stats.answered} correct`}
       </p>
       <button
         onClick={() => navigate('/')}
