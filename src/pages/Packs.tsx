@@ -97,10 +97,10 @@ export default function Packs() {
               return (
                 <div key={level} className="mt-6">
                   <div className="flex items-baseline justify-between">
-                    <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Level {level}</p>
+                    <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Tier {level}</p>
                     {!unlocked && progress && (
                       <p className="text-xs text-slate-500">
-                        Locked: master {Math.round(UNLOCK_THRESHOLD * 100)}% of Level {level - 1} ({progress.mastered}/{progress.total})
+                        Locked: master {Math.round(UNLOCK_THRESHOLD * 100)}% of Tier {level - 1} ({progress.mastered}/{progress.total})
                       </p>
                     )}
                   </div>
