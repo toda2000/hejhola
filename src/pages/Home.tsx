@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { Mascot } from '../components/Mascot'
 import { buildQueue } from '../lib/queue'
+import { setSoundEnabled, soundEnabled } from '../lib/sound'
 import { fetchUserStats } from '../lib/stats'
 import type { UserStats } from '../lib/stats'
 import { useVoiceAvailable } from '../lib/tts'
@@ -29,6 +31,7 @@ export default function Home() {
   const [counts, setCounts] = useState<{ due: number; fresh: number } | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
   const voiceAvailable = useVoiceAvailable(profile?.target_language ?? 'sv')
+  const [sound, setSound] = useState(soundEnabled())
 
   useEffect(() => {
     if (!session || !profile) return
@@ -48,18 +51,32 @@ export default function Home() {
     <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
       <div className="mx-auto max-w-md">
         <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">
-              <span className="text-amber-400">Hej</span>
-              <span className="text-rose-400">Hola</span>
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              {profile.display_name}, learning {LANGUAGE_NAMES[profile.target_language]}
-            </p>
+          <div className="flex items-center gap-3">
+            <Mascot lang={profile.target_language} pose="idle" size={56} />
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">
+                <span className="text-amber-400">Hej</span>
+                <span className="text-rose-400">Hola</span>
+              </h1>
+              <p className="mt-1 text-sm text-slate-400">
+                {profile.display_name}, learning {LANGUAGE_NAMES[profile.target_language]}
+              </p>
+            </div>
           </div>
-          <button onClick={() => void signOut()} className="text-xs text-slate-500 hover:text-slate-300">
-            Sign out
-          </button>
+          <div className="flex flex-col items-end gap-2">
+            <button onClick={() => void signOut()} className="text-xs text-slate-500 hover:text-slate-300">
+              Sign out
+            </button>
+            <button
+              onClick={() => {
+                setSoundEnabled(!sound)
+                setSound(!sound)
+              }}
+              className="text-xs text-slate-500 hover:text-slate-300"
+            >
+              Sound: {sound ? 'on' : 'off'}
+            </button>
+          </div>
         </div>
 
         {stats && (

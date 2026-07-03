@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { DUEL_SEGMENTS, fetchDuelResults, fetchDuelWords, getOrCreateDuel, submitDuelResult } from '../lib/duel'
 import type { Duel as DuelRow, DuelGame, DuelResult } from '../lib/duel'
 import { finishGame, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import { isAnswerCorrect } from '../lib/text'
 import type { Profile, SrsState, Word } from '../lib/types'
 import { useLangs } from '../games/common'
@@ -211,6 +212,8 @@ function DuelSegment({
 
   function next(correct: boolean) {
     if (!session) return
+    if (correct) playCorrect()
+    else playWrong()
     submitAnswer(
       session.user.id,
       { word, srs: srsByWord.get(word.id) ?? null },

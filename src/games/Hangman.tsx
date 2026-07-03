@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import { stripDiacritics } from '../lib/text'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import type { Grade } from '../lib/types'
@@ -101,6 +102,7 @@ export default function Hangman() {
       const nextWrong = wrong + 1
       setWrong(nextWrong)
       if (nextWrong >= MAX_WRONG) {
+        playWrong()
         setOutcome('lost')
         setTimeout(() => advance('again'), 1600)
       }
@@ -110,6 +112,7 @@ export default function Hangman() {
       .split('')
       .every((ch) => [...nextGuessed].some((g) => matches(g, ch)))
     if (allRevealed) {
+      playCorrect()
       setOutcome('won')
       setTimeout(() => advance(wrong <= 2 ? 'good' : 'hard'), 900)
     }

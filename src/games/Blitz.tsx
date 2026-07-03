@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { buildRound, finishGame, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import type { Word } from '../lib/types'
 import { CenterScreen, EmptyScreen, ResultScreen, useLangs } from './common'
 import { Link } from 'react-router-dom'
@@ -78,6 +79,8 @@ export default function Blitz() {
   function choose(wordId: string) {
     if (!session || picked !== null || timeLeft <= 0) return
     const correct = wordId === current.item.word.id
+    if (correct) playCorrect()
+    else playWrong()
     setPicked(wordId)
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, correct ? 'good' : 'again', 'blitz', 0)

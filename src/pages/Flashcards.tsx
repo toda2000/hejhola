@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { ResultScreen } from '../games/common'
 import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
 import type { QueueItem } from '../lib/queue'
+import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import { speak } from '../lib/tts'
 import type { Grade } from '../lib/types'
@@ -19,7 +21,6 @@ const GRADE_BUTTONS: { grade: Grade; label: string; className: string }[] = [
 
 export default function Flashcards() {
   const { session, profile } = useAuth()
-  const navigate = useNavigate()
   const [phase, setPhase] = useState<Phase>('loading')
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [index, setIndex] = useState(0)
@@ -47,6 +48,8 @@ export default function Flashcards() {
 
   async function grade(g: Grade) {
     if (!session) return
+    if (isCorrect(g)) playCorrect()
+    else playWrong()
     const item = queue[index]
     const next = submitAnswer(session.user.id, item, g, 'flashcards', Date.now() - cardShownAt.current)
 
@@ -105,20 +108,7 @@ export default function Flashcards() {
   }
 
   if (phase === 'done') {
-    return (
-      <Screen>
-        <p className="text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
-        <p className="mt-3 text-lg font-semibold text-slate-200">
-          {stats.correct} of {stats.answered} correct
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-8 rounded-xl bg-amber-400 px-8 py-3 font-semibold text-slate-950 transition active:scale-95"
-        >
-          Done
-        </button>
-      </Screen>
-    )
+    return <ResultScreen stats={stats} />
   }
 
   const item = queue[index]

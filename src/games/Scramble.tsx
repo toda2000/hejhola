@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import type { Grade } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
@@ -94,8 +95,10 @@ export default function Scramble() {
     if (next.length === letters.length) {
       const guess = next.map((x) => letters[x]).join('')
       if (guess === word) {
+        playCorrect()
         setTimeout(() => advance(failedOnce ? 'hard' : 'good'), 500)
       } else {
+        playWrong()
         setWrongAttempt(true)
         setFailedOnce(true)
         setTimeout(() => {
@@ -107,6 +110,7 @@ export default function Scramble() {
   }
 
   function reveal() {
+    playWrong()
     setRevealed(true)
     setTimeout(() => advance('again'), 1400)
   }

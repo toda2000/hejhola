@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { Mascot } from '../components/Mascot'
+import { playCorrect, playFanfare, playWrong } from '../lib/sound'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import type { QueueItem } from '../lib/queue'
@@ -60,6 +62,8 @@ export function useGameRound(gameType: string, wordFilter?: (word: Word) => bool
   function answer(grade: Grade) {
     if (!session || phase !== 'playing') return
     const { item, srsEligible } = round.items[index]
+    if (isCorrect(grade)) playCorrect()
+    else playWrong()
     if (srsEligible) {
       submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
     }
@@ -139,9 +143,16 @@ export function ResultScreen({
   summary?: string
 }) {
   const navigate = useNavigate()
+  const { target } = useLangs()
+
+  useEffect(() => {
+    playFanfare()
+  }, [])
+
   return (
     <CenterScreen>
-      <p className="text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
+      <Mascot lang={target} pose="cheer" size={88} />
+      <p className="mt-4 text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
       <p className="mt-3 text-lg font-semibold text-slate-200">
         {summary ?? `${stats.correct} of ${stats.answered} correct`}
       </p>

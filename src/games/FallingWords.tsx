@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import type { Grade, Word } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
@@ -72,6 +73,8 @@ export default function FallingWords() {
   function resolve(grade: Grade) {
     if (!session || feedback !== null) return
     if (missTimer.current) clearTimeout(missTimer.current)
+    if (isCorrect(grade)) playCorrect()
+    else playWrong()
     setFeedback(isCorrect(grade) ? 'correct' : 'wrong')
     if (current.srsEligible) {
       submitAnswer(session.user.id, current.item, grade, 'falling', 0)

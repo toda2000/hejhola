@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
+import { playCorrect } from '../lib/sound'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen } from './common'
 
 const PAIRS = 6
@@ -78,6 +79,7 @@ export default function MemoryMatch() {
     setMoves((m) => m + 1)
 
     if (first.wordId === card.wordId && first.lang !== card.lang) {
+      playCorrect()
       const arcade = items.current.get(card.wordId)
       if (arcade?.srsEligible) {
         submitAnswer(session.user.id, arcade.item, 'good', 'memory', 0)
