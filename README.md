@@ -15,7 +15,7 @@ Full PRD lives in the Tobias-OS vault at `projects/hejhola/prd.md`.
 ### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. SQL Editor: run the files in `supabase/migrations/` in order (001, 002, ...), then the seed files: `seed.sql`, `seed_level2.sql`, `seed_examples.sql`. All seeds are idempotent.
+2. SQL Editor: run the files in `supabase/migrations/` in order (001, 002, ...), then the seed files: `seed.sql`, `seed_level2.sql`, `seed_level3.sql`, `seed_examples.sql`. All seeds are idempotent.
 3. Authentication -> Users: create the two accounts (email + password). Signup is not exposed in the app.
 4. Authentication -> Sign In / Up: disable "Allow new users to sign up" (only the two dashboard-created accounts should exist).
 5. Project Settings -> API: copy the URL and anon key.
