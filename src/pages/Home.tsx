@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { buildQueue } from '../lib/queue'
 import { fetchUserStats } from '../lib/stats'
 import type { UserStats } from '../lib/stats'
+import { useVoiceAvailable } from '../lib/tts'
 import { LANGUAGE_NAMES } from '../lib/types'
 
 const GAMES = [
@@ -18,10 +19,16 @@ const GAMES = [
   { path: '/games/hangman', name: 'Hangman', desc: 'Guess the word letter by letter.' },
 ]
 
+const LISTENING_GAMES = [
+  { path: '/games/hear', name: 'Hear and pick', desc: 'Listen, then pick what you heard.' },
+  { path: '/games/dictation', name: 'Dictation', desc: 'Listen and type it out.' },
+]
+
 export default function Home() {
   const { session, profile, signOut } = useAuth()
   const [counts, setCounts] = useState<{ due: number; fresh: number } | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
+  const voiceAvailable = useVoiceAvailable(profile?.target_language ?? 'sv')
 
   useEffect(() => {
     if (!session || !profile) return
@@ -115,6 +122,24 @@ export default function Home() {
             </Link>
           ))}
         </div>
+
+        {voiceAvailable && (
+          <>
+            <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Listening</p>
+            <div className="mt-2 space-y-3">
+              {LISTENING_GAMES.map((g) => (
+                <Link
+                  key={g.path}
+                  to={g.path}
+                  className="block rounded-2xl border border-slate-800 bg-slate-900 p-4 transition active:scale-[0.98]"
+                >
+                  <p className="font-semibold text-slate-200">{g.name}</p>
+                  <p className="mt-0.5 text-sm text-slate-400">{g.desc}</p>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
 
         <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Together</p>
         <div className="mt-2 grid grid-cols-2 gap-3">

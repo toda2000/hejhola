@@ -45,4 +45,6 @@ npm run dev
 M1 (done): auth, profiles, seed packs, flashcards + SRS.
 M2 (done): quiz games (multiple choice, type it, fill-in-the-blank), XP, levels, streaks, custom words, personal + shared packs, Level 2 packs with unlock gating.
 M3 (done): couple scoreboard, weekly duel (same 20 words, 3 games, one try each), arcade games (memory match, scramble, blitz, falling words, hangman).
-M4: listening games, PWA offline, polish.
+M4 (done): listening games (hear-and-pick, dictation) on browser TTS, installable PWA, offline play with background-synced results, flashcard audio.
+
+PWA notes: install and offline require HTTPS (Netlify or localhost). Listening games appear only when the browser has a voice for your target language; quality varies by device.

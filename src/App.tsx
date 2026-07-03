@@ -14,6 +14,8 @@ import Scramble from './games/Scramble'
 import Blitz from './games/Blitz'
 import FallingWords from './games/FallingWords'
 import Hangman from './games/Hangman'
+import HearPick from './games/HearPick'
+import Dictation from './games/Dictation'
 import Scoreboard from './pages/Scoreboard'
 import Duel from './pages/Duel'
 
@@ -45,6 +47,8 @@ function Shell() {
       <Route path="/games/blitz" element={<Blitz />} />
       <Route path="/games/falling" element={<FallingWords />} />
       <Route path="/games/hangman" element={<Hangman />} />
+      <Route path="/games/hear" element={<HearPick />} />
+      <Route path="/games/dictation" element={<Dictation />} />
       <Route path="/scoreboard" element={<Scoreboard />} />
       <Route path="/duel" element={<Duel />} />
       <Route path="*" element={<Navigate to="/" replace />} />

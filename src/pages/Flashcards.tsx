@@ -5,6 +5,7 @@ import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
 import type { QueueItem } from '../lib/queue'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
+import { speak } from '../lib/tts'
 import type { Grade } from '../lib/types'
 
 type Phase = 'loading' | 'empty' | 'playing' | 'done'
@@ -143,17 +144,31 @@ export default function Flashcards() {
         />
       </div>
 
-      <button
+      <div
         onClick={() => setRevealed(true)}
-        className="mt-6 flex flex-1 flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 px-6 text-center"
+        className="mt-6 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 px-6 text-center"
       >
         <p className="text-3xl font-bold text-slate-100">{front}</p>
         {revealed ? (
-          <p className="mt-6 text-2xl font-semibold text-amber-300">{back}</p>
+          <>
+            <p className="mt-6 text-2xl font-semibold text-amber-300">{back}</p>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                speak(item.word[target], target)
+              }}
+              className="mt-5 flex h-12 w-12 items-center justify-center rounded-full border border-slate-700 bg-slate-800 transition active:scale-90"
+              aria-label="Hear the word"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-slate-300">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
+              </svg>
+            </button>
+          </>
         ) : (
           <p className="mt-6 text-sm text-slate-500">Tap to reveal</p>
         )}
-      </button>
+      </div>
 
       <div className="mt-6 grid grid-cols-4 gap-2">
         {revealed ? (
