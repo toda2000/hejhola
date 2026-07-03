@@ -38,3 +38,25 @@ body {
   animation-timing-function: ease-in;
   animation-fill-mode: forwards;
 }
+
+@keyframes boss-happy {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.15) rotate(-4deg); }
+  70% { transform: scale(1.05) rotate(3deg); }
+}
+
+@keyframes boss-sad {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-3px) rotate(-2deg); }
+  40% { transform: translateX(3px) rotate(2deg); }
+  60% { transform: translateX(-2px) rotate(-1deg); }
+  80% { transform: translateX(2px) rotate(1deg); }
+}
+
+.animate-boss-happy {
+  animation: boss-happy 0.5s ease-out;
+}
+
+.animate-boss-sad {
+  animation: boss-sad 0.4s ease-out;
+}

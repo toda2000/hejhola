@@ -259,9 +259,7 @@ function Fight({ scenario }: { scenario: Scenario }) {
 
       <div className="flex flex-1 flex-col items-center justify-center">
         <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 px-6 py-8 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 text-xl font-bold text-rose-300">
-            {scenario.bossName.charAt(0)}
-          </div>
+          <BossFace expression={feedback === null ? 'neutral' : feedback.kind === 'correct' ? 'happy' : 'sad'} />
           <p className="text-sm font-semibold text-rose-300">{scenario.bossName}</p>
           <p className="mt-2 text-xl font-semibold text-slate-100">{npcLine}</p>
           {feedback && (
@@ -312,6 +310,46 @@ function Fight({ scenario }: { scenario: Scenario }) {
 function pickLine(step: Scenario['steps'][number]): string {
   const lines = [step.npc, ...(step.npcVariants ?? [])]
   return lines[Math.floor(Math.random() * lines.length)]
+}
+
+type Expression = 'neutral' | 'happy' | 'sad'
+
+// A generic (not per-boss) expressive face: a wrong-answer streak between
+// two boss fights always passes through 'neutral' first (feedback resets
+// on every step change and retry), so the CSS animation class is added
+// fresh each time and replays without needing a remount/key trick.
+function BossFace({ expression }: { expression: Expression }) {
+  const animationClass =
+    expression === 'happy' ? 'animate-boss-happy' : expression === 'sad' ? 'animate-boss-sad' : ''
+  return (
+    <div
+      className={`flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 ${animationClass}`}
+    >
+      <svg viewBox="0 0 24 24" className="h-8 w-8 stroke-rose-300" fill="none" strokeWidth="1.6" strokeLinecap="round">
+        {expression === 'sad' ? (
+          <>
+            <path d="M6.5 8 L9.5 9" />
+            <path d="M17.5 8 L14.5 9" />
+            <circle cx="9" cy="11.5" r="1" fill="#fda4af" stroke="none" />
+            <circle cx="15" cy="11.5" r="1" fill="#fda4af" stroke="none" />
+            <path d="M8 16 Q12 12 16 16" />
+          </>
+        ) : expression === 'happy' ? (
+          <>
+            <path d="M7 10.5 Q9 8.5 11 10.5" />
+            <path d="M13 10.5 Q15 8.5 17 10.5" />
+            <path d="M8 14 Q12 18 16 14" />
+          </>
+        ) : (
+          <>
+            <circle cx="9" cy="10" r="1" fill="#fda4af" stroke="none" />
+            <circle cx="15" cy="10" r="1" fill="#fda4af" stroke="none" />
+            <path d="M9 15 L15 15" />
+          </>
+        )}
+      </svg>
+    </div>
+  )
 }
 
 function HeartIcon({ filled }: { filled: boolean }) {
