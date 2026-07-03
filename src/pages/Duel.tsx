@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { Confetti } from '../components/Confetti'
 import { DUEL_SEGMENTS, fetchDuelResults, fetchDuelWords, getOrCreateDuel, submitDuelResult } from '../lib/duel'
 import type { Duel as DuelRow, DuelGame, DuelResult } from '../lib/duel'
 import { finishGame, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
@@ -21,6 +22,7 @@ export default function Duel() {
   const [results, setResults] = useState<DuelResult[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [playing, setPlaying] = useState<DuelGame | null>(null)
+  const [justFinished, setJustFinished] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -78,6 +80,7 @@ export default function Duel() {
         onDone={async (score) => {
           await submitDuelResult(duel.id, session.user.id, playing, score)
           setPlaying(null)
+          setJustFinished(true)
           await load()
         }}
       />
@@ -119,6 +122,7 @@ export default function Duel() {
           </div>
         </div>
 
+        {bothDone && justFinished && <Confetti />}
         {bothDone && (
           <div className="mt-4 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-4 text-center">
             <p className="font-bold text-amber-300">
@@ -128,6 +132,11 @@ export default function Duel() {
                   ? 'You win today!'
                   : `${partner?.display_name} wins today!`}
             </p>
+            {myTotal !== partnerTotal && (
+              <p className="mt-1 text-sm text-amber-200/80">
+                {myTotal < partnerTotal ? me?.display_name ?? 'You' : partner?.display_name} does the dishes.
+              </p>
+            )}
           </div>
         )}
 

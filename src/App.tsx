@@ -16,6 +16,8 @@ import FallingWords from './games/FallingWords'
 import Hangman from './games/Hangman'
 import HearPick from './games/HearPick'
 import Dictation from './games/Dictation'
+import FocusDrill from './games/FocusDrill'
+import Progress from './pages/Progress'
 import Scoreboard from './pages/Scoreboard'
 import Duel from './pages/Duel'
 
@@ -49,6 +51,9 @@ function Shell() {
       <Route path="/games/hangman" element={<Hangman />} />
       <Route path="/games/hear" element={<HearPick />} />
       <Route path="/games/dictation" element={<Dictation />} />
+      <Route path="/games/tricky" element={<FocusDrill mode="tricky" />} />
+      <Route path="/games/starred" element={<FocusDrill mode="starred" />} />
+      <Route path="/progress" element={<Progress />} />
       <Route path="/scoreboard" element={<Scoreboard />} />
       <Route path="/duel" element={<Duel />} />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { fetchStarredIds, setStarred } from '../lib/focus'
 import type { Pack, Word } from '../lib/types'
 
 export default function PackDetail() {
@@ -14,16 +15,22 @@ export default function PackDetail() {
   const [sv, setSv] = useState('')
   const [es, setEs] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [stars, setStars] = useState<Set<string>>(new Set())
+  const [importing, setImporting] = useState(false)
+  const [importText, setImportText] = useState('')
+  const [importResult, setImportResult] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!id) return
-    const [packRes, wordsRes] = await Promise.all([
+    if (!id || !session) return
+    const [packRes, wordsRes, starIds] = await Promise.all([
       supabase.from('packs').select('*').eq('id', id).single(),
       supabase.from('words').select('*').eq('pack_id', id).order('created_at'),
+      fetchStarredIds(session.user.id),
     ])
     setPack((packRes.data as Pack) ?? null)
     setWords((wordsRes.data as Word[]) ?? [])
-  }, [id])
+    setStars(starIds)
+  }, [id, session])
 
   useEffect(() => {
     void load()
@@ -48,6 +55,48 @@ export default function PackDetail() {
   async function deleteWord(wordId: string) {
     await supabase.from('words').delete().eq('id', wordId)
     setWords((w) => w.filter((x) => x.id !== wordId))
+  }
+
+  async function toggleStar(wordId: string) {
+    if (!session) return
+    const on = !stars.has(wordId)
+    const next = new Set(stars)
+    if (on) next.add(wordId)
+    else next.delete(wordId)
+    setStars(next)
+    await setStarred(session.user.id, wordId, on)
+  }
+
+  // Accepts "swedish - spanish", one pair per line. Also splits on tab,
+  // semicolon, or comma.
+  async function runImport() {
+    if (!id) return
+    const rows: { pack_id: string; sv: string; es: string }[] = []
+    let skipped = 0
+    for (const raw of importText.split('\n')) {
+      const line = raw.trim()
+      if (!line) continue
+      const parts = line.split(/\t| - |;|,/)
+      if (parts.length < 2 || !parts[0].trim() || !parts[1].trim()) {
+        skipped++
+        continue
+      }
+      rows.push({ pack_id: id, sv: parts[0].trim(), es: parts[1].trim() })
+    }
+    if (rows.length === 0) {
+      setImportResult('Nothing to import. Use one "swedish - spanish" pair per line.')
+      return
+    }
+    const { error: importError } = await supabase
+      .from('words')
+      .upsert(rows, { onConflict: 'pack_id,sv,es', ignoreDuplicates: true })
+    if (importError) {
+      setImportResult(importError.message)
+      return
+    }
+    setImportResult(`Imported ${rows.length} words${skipped > 0 ? `, skipped ${skipped} lines` : ''}.`)
+    setImportText('')
+    await load()
   }
 
   async function promote() {
@@ -122,6 +171,46 @@ export default function PackDetail() {
           </button>
         </form>
 
+        {importing ? (
+          <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <p className="text-sm font-semibold text-slate-300">Import a list</p>
+            <p className="mt-1 text-xs text-slate-500">One pair per line: swedish - spanish</p>
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              rows={6}
+              placeholder={'hund - el perro\nkatt - el gato'}
+              className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none focus:border-amber-400"
+            />
+            {importResult && <p className="mt-2 text-sm text-slate-400">{importResult}</p>}
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => void runImport()}
+                disabled={!importText.trim()}
+                className="flex-1 rounded-xl bg-amber-400 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-40"
+              >
+                Import
+              </button>
+              <button
+                onClick={() => {
+                  setImporting(false)
+                  setImportResult(null)
+                }}
+                className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-300"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setImporting(true)}
+            className="mt-3 w-full rounded-2xl border border-dashed border-slate-700 py-2.5 text-sm font-semibold text-slate-400 transition hover:border-slate-500 hover:text-slate-200"
+          >
+            Import a list
+          </button>
+        )}
+
         <div className="mt-6 space-y-2">
           {words.map((word) => (
             <div
@@ -134,12 +223,27 @@ export default function PackDetail() {
                   <span className="text-slate-300">{word.es}</span>
                 </p>
               </div>
-              <button
-                onClick={() => void deleteWord(word.id)}
-                className="ml-3 text-xs text-slate-600 hover:text-rose-400"
-              >
-                Remove
-              </button>
+              <div className="ml-3 flex items-center gap-3">
+                <button
+                  onClick={() => void toggleStar(word.id)}
+                  aria-label={stars.has(word.id) ? 'Unstar word' : 'Star word'}
+                  className="transition active:scale-90"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`h-5 w-5 ${stars.has(word.id) ? 'fill-amber-400' : 'fill-none stroke-slate-600'}`}
+                    strokeWidth="1.8"
+                  >
+                    <path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => void deleteWord(word.id)}
+                  className="text-xs text-slate-600 hover:text-rose-400"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           ))}
           {words.length === 0 && <p className="text-sm text-slate-500">No words yet. Add the first one above.</p>}

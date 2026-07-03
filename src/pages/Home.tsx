@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { Confetti } from '../components/Confetti'
 import { MASCOTS, Mascot, useMascotKind } from '../components/Mascot'
 import { buildQueue } from '../lib/queue'
 import { setSoundEnabled, soundEnabled } from '../lib/sound'
@@ -20,6 +21,8 @@ const GAMES = [
   { path: '/games/blitz', name: 'Blitz', desc: '60 seconds, as many as you can.' },
   { path: '/games/falling', name: 'Falling words', desc: 'Catch the translation before it lands.' },
   { path: '/games/hangman', name: 'Hangman', desc: 'Guess the word letter by letter.' },
+  { path: '/games/tricky', name: 'Tricky words', desc: 'Drill the words that keep escaping you.' },
+  { path: '/games/starred', name: 'Starred words', desc: 'Practice your favorites.' },
 ]
 
 const LISTENING_GAMES = [
@@ -35,6 +38,7 @@ export default function Home() {
   const [stats, setStats] = useState<UserStats | null>(null)
   const voiceAvailable = useVoiceAvailable(profile?.target_language ?? 'sv')
   const [sound, setSound] = useState(soundEnabled())
+  const [milestone, setMilestone] = useState<number | null>(null)
 
   useEffect(() => {
     if (!session || !profile) return
@@ -42,7 +46,19 @@ export default function Home() {
       .then((q) => setCounts({ due: q.dueCount, fresh: q.newCount }))
       .catch(() => setCounts({ due: 0, fresh: 0 }))
     fetchUserStats(session.user.id, profile.daily_goal)
-      .then(setStats)
+      .then((s) => {
+        setStats(s)
+        // Celebrate streak milestones once each.
+        const hit = [100, 30, 7].find((m) => s.streak >= m)
+        if (hit) {
+          const key = `hejhola-streak-${session.user.id}`
+          if (Number(localStorage.getItem(key) ?? 0) < hit) {
+            localStorage.setItem(key, String(hit))
+            setMilestone(hit)
+            setTimeout(() => setMilestone(null), 4000)
+          }
+        }
+      })
       .catch(() => setStats(null))
   }, [session, profile])
 
@@ -52,6 +68,12 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
+      {milestone && <Confetti />}
+      {milestone && (
+        <div className="fixed inset-x-0 top-6 z-50 mx-auto w-fit rounded-full border border-orange-400/60 bg-slate-900 px-5 py-2 text-sm font-bold text-orange-300 shadow-lg">
+          {milestone} day streak!
+        </div>
+      )}
       <div className="mx-auto max-w-md">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -142,6 +164,14 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        <Link
+          to="/progress"
+          className="mt-3 block rounded-2xl border border-slate-800 bg-slate-900 p-4 transition active:scale-[0.98]"
+        >
+          <p className="font-semibold text-slate-200">Your progress</p>
+          <p className="mt-0.5 text-sm text-slate-400">Charts, accuracy, trickiest words.</p>
+        </Link>
 
         <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-4">
           {counts === null ? (

@@ -47,4 +47,6 @@ M2 (done): quiz games (multiple choice, type it, fill-in-the-blank), XP, levels,
 M3 (done): couple scoreboard, weekly duel (same 20 words, 3 games, one try each), arcade games (memory match, scramble, blitz, falling words, hangman).
 M4 (done): listening games (hear-and-pick, dictation) on browser TTS, installable PWA, offline play with background-synced results, flashcard audio.
 
+Post-M4 play-test batch: sounds + mascots (pickable), always-playable quiz games, tiers unlocked, daily duel, tricky-words drill, starred words, progress page, paste-in word import, confetti and streak celebrations.
+
 PWA notes: install and offline require HTTPS (Netlify or localhost). Listening games appear only when the browser has a voice for your target language; quality varies by device.
