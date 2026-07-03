@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { BOSS_CHARACTERS, BossCharacter } from '../components/BossCharacter'
 import { SCENARIOS } from '../content/scenarios'
 import type { Scenario, ScenarioOption } from '../content/scenarios'
 import { COMPLETION_BONUS_XP, finishGame, shuffleArr } from '../lib/game'
@@ -299,7 +300,15 @@ function Fight({ scenario }: { scenario: Scenario }) {
 
       <div className="flex flex-1 flex-col items-center justify-center">
         <div className="flex w-full flex-col items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 px-6 py-8 text-center">
-          <BossFace expression={feedback === null ? 'neutral' : feedback.kind === 'correct' ? 'happy' : 'sad'} />
+          {(() => {
+            const expression = feedback === null ? 'neutral' : feedback.kind === 'correct' ? 'happy' : 'sad'
+            const character = BOSS_CHARACTERS[scenario.id]
+            return character ? (
+              <BossCharacter kind={character} expression={expression} />
+            ) : (
+              <BossFace expression={expression} />
+            )
+          })()}
           <p className="text-sm font-semibold text-rose-300">{scenario.bossName}</p>
           <p className="mt-2 text-xl font-semibold text-slate-100">{npcLine}</p>
           {feedback && (
