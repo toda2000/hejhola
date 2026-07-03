@@ -20,6 +20,7 @@ import FocusDrill from './games/FocusDrill'
 import Articles from './games/Articles'
 import SentenceBuilder from './games/SentenceBuilder'
 import BossFight from './games/BossFight'
+import WordRain from './games/WordRain'
 import Progress from './pages/Progress'
 import Scoreboard from './pages/Scoreboard'
 import Duel from './pages/Duel'
@@ -59,6 +60,7 @@ function Shell() {
       <Route path="/games/articles" element={<Articles />} />
       <Route path="/games/builder" element={<SentenceBuilder />} />
       <Route path="/games/boss" element={<BossFight />} />
+      <Route path="/games/rain" element={<WordRain />} />
       <Route path="/progress" element={<Progress />} />
       <Route path="/scoreboard" element={<Scoreboard />} />
       <Route path="/duel" element={<Duel />} />

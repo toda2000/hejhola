@@ -26,6 +26,7 @@ const GAMES = [
   { path: '/games/articles', name: 'Articles', desc: 'en or ett? el or la? Fast rounds.' },
   { path: '/games/builder', name: 'Sentence builder', desc: 'Build real sentences from chunks.' },
   { path: '/games/boss', name: 'Boss fight', desc: 'Talk your way through a real situation.' },
+  { path: '/games/rain', name: 'Word rain', desc: 'Catch the sentence before it hits the floor.' },
 ]
 
 const LISTENING_GAMES = [
