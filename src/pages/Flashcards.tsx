@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { ResultScreen } from '../games/common'
 import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
+import { supabase } from '../lib/supabase'
 import type { QueueItem } from '../lib/queue'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
@@ -26,6 +27,7 @@ export default function Flashcards() {
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [stats, setStats] = useState({ answered: 0, correct: 0, xp: 0 })
+  const [nextDue, setNextDue] = useState<string | null>(null)
   const startedAt = useRef(Date.now())
   const cardShownAt = useRef(Date.now())
   const finished = useRef(false)
@@ -33,9 +35,20 @@ export default function Flashcards() {
   useEffect(() => {
     if (!session) return
     buildQueue(session.user.id)
-      .then((q) => {
+      .then(async (q) => {
         setQueue(q.items)
-        setPhase(q.items.length === 0 ? 'empty' : 'playing')
+        if (q.items.length === 0) {
+          const { data } = await supabase
+            .from('srs_state')
+            .select('due_at')
+            .eq('user_id', session.user.id)
+            .order('due_at')
+            .limit(1)
+          setNextDue(data?.[0]?.due_at ?? null)
+          setPhase('empty')
+        } else {
+          setPhase('playing')
+        }
         startedAt.current = Date.now()
         cardShownAt.current = Date.now()
       })
@@ -101,7 +114,14 @@ export default function Flashcards() {
     return (
       <Screen>
         <p className="text-lg font-semibold text-slate-200">All caught up</p>
-        <p className="mt-2 text-sm text-slate-400">No cards due right now. Come back later or activate more packs.</p>
+        <p className="mt-2 max-w-xs text-sm text-slate-400">
+          {nextDue
+            ? `Your schedule is clear and today's new words are done. Next review ${formatUntil(nextDue)}.`
+            : 'No cards yet. Activate some packs to start learning.'}
+        </p>
+        <p className="mt-2 max-w-xs text-sm text-slate-500">
+          The other games are always open for extra practice.
+        </p>
         <Link to="/" className="mt-8 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200">Back home</Link>
       </Screen>
     )
@@ -182,6 +202,17 @@ export default function Flashcards() {
       </div>
     </div>
   )
+}
+
+function formatUntil(dueAt: string): string {
+  const ms = new Date(dueAt).getTime() - Date.now()
+  if (ms <= 0) return 'any moment (refresh!)'
+  const minutes = Math.round(ms / 60_000)
+  if (minutes < 60) return `in about ${Math.max(1, minutes)} min`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `in about ${hours} ${hours === 1 ? 'hour' : 'hours'}`
+  const days = Math.round(hours / 24)
+  return days === 1 ? 'tomorrow' : `in ${days} days`
 }
 
 function Screen({ children }: { children: React.ReactNode }) {
