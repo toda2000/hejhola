@@ -98,71 +98,99 @@ function Llama() {
 }
 
 function Raccoon() {
+  const outline = '#2a272e'
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full">
-      {/* ears: soft triangles with dark inner */}
-      <path d="M20 34 q-2 -15 10 -18 q9 4 10 15 z" fill="#9b948a" />
-      <path d="M80 34 q2 -15 -10 -18 q-9 4 -10 15 z" fill="#9b948a" />
-      <path d="M24 31 q-1 -9 6 -11 q5 3 6 9 z" fill="#59524a" />
-      <path d="M76 31 q1 -9 -6 -11 q-5 3 -6 9 z" fill="#59524a" />
-      {/* head */}
-      <ellipse cx="50" cy="53" rx="27" ry="25" fill="#9b948a" />
-      {/* cream face */}
-      <ellipse cx="50" cy="61" rx="21" ry="17" fill="#f5f0e5" />
-      {/* forehead stripe */}
-      <path d="M46.5 30 q3.5 -2 7 0 q0.5 6 -1 11 q-2.5 1.5 -5 0 q-1.5 -5 -1 -11 z" fill="#7b746a" />
-      {/* eye patches: tilted rounded ovals */}
-      <ellipse cx="38.5" cy="50" rx="9" ry="7" fill="#4e463d" transform="rotate(-14 38.5 50)" />
-      <ellipse cx="61.5" cy="50" rx="9" ry="7" fill="#4e463d" transform="rotate(14 61.5 50)" />
-      {/* eyes inside the patches */}
-      <ellipse cx="39" cy="50" rx="4.6" ry="4.2" fill="#fff" />
-      <ellipse cx="61" cy="50" rx="4.6" ry="4.2" fill="#fff" />
-      <circle cx="39.2" cy="50.6" r="2.7" fill="#1c1a16" />
-      <circle cx="60.8" cy="50.6" r="2.7" fill="#1c1a16" />
-      <circle cx="40.2" cy="49.4" r="1" fill="#fff" />
-      <circle cx="61.8" cy="49.4" r="1" fill="#fff" />
-      {/* blush */}
-      <ellipse cx="31" cy="61" rx="4" ry="2.5" fill="#e5b6b0" opacity="0.75" />
-      <ellipse cx="69" cy="61" rx="4" ry="2.5" fill="#e5b6b0" opacity="0.75" />
-      {/* nose + mouth */}
-      <path d="M46 61 q4 -2.6 8 0 q-1 4.4 -4 4.4 q-3 0 -4 -4.4 z" fill="#2e2a26" />
-      <path d="M50 65 q0 3 0 4 M50 69 q-3 3.5 -6 1 M50 69 q3 3.5 6 1" stroke="#7b746a" strokeWidth="2" fill="none" strokeLinecap="round" />
+      {/* ears */}
+      <path d="M19 36 q-3 -18 12 -21 q10 5 11 17 z" fill="#8f8b91" stroke={outline} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M81 36 q3 -18 -12 -21 q-10 5 -11 17 z" fill="#8f8b91" stroke={outline} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M24 32 q-1 -10 7 -12 q5 3 6 10 z" fill="#3a3740" />
+      <path d="M76 32 q1 -10 -7 -12 q-5 3 -6 10 z" fill="#3a3740" />
+      {/* head with cheek fluff spikes */}
+      <path
+        d="M50 26 q17 0 24 12 q4 7 3 14 l6 3 -5 4 4 5 -7 2 q-5 12 -25 12 q-20 0 -25 -12 l-7 -2 4 -5 -5 -4 6 -3 q-1 -7 3 -14 q7 -12 24 -12 z"
+        fill="#8f8b91"
+        stroke={outline}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* top fur spike */}
+      <path d="M46 26.5 l4 -7 l4 7 z" fill="#5f5b63" stroke={outline} strokeWidth="1.5" strokeLinejoin="round" />
+      {/* darker crown */}
+      <path d="M28 44 q3 -16 22 -16 q19 0 22 16 q-9 -5 -22 -5 q-13 0 -22 5 z" fill="#5f5b63" />
+      {/* white lower face */}
+      <path d="M30 58 q4 -8 20 -8 q16 0 20 8 q2 10 -8 15 q-6 3 -12 3 q-6 0 -12 -3 q-10 -5 -8 -15 z" fill="#ffffff" />
+      {/* white brows */}
+      <ellipse cx="37" cy="41.5" rx="9.5" ry="4.5" fill="#ffffff" transform="rotate(-12 37 41.5)" />
+      <ellipse cx="63" cy="41.5" rx="9.5" ry="4.5" fill="#ffffff" transform="rotate(12 63 41.5)" />
+      {/* black eye patches sweeping outward */}
+      <path d="M46 46 q-8 -4 -16 0 q-7 4 -6 10 q8 5 16 2 q7 -3 6 -12 z" fill="#1f1d21" />
+      <path d="M54 46 q8 -4 16 0 q7 4 6 10 q-8 5 -16 2 q-7 -3 -6 -12 z" fill="#1f1d21" />
+      {/* eyes */}
+      <circle cx="38" cy="50" r="5.4" fill="#fff" />
+      <circle cx="62" cy="50" r="5.4" fill="#fff" />
+      <circle cx="38.5" cy="50.5" r="3.4" fill="#17161a" />
+      <circle cx="61.5" cy="50.5" r="3.4" fill="#17161a" />
+      <circle cx="39.8" cy="49" r="1.3" fill="#fff" />
+      <circle cx="62.8" cy="49" r="1.3" fill="#fff" />
+      {/* nose */}
+      <path d="M45.5 59.5 q4.5 -3 9 0 q-1 5 -4.5 5 q-3.5 0 -4.5 -5 z" fill="#1f1d21" />
+      {/* w mouth */}
+      <path d="M50 64 l0 3.5 M50 67.5 q-3 3.5 -6.5 1 M50 67.5 q3 3.5 6.5 1" stroke={outline} strokeWidth="2" fill="none" strokeLinecap="round" />
+      {/* whisker dots */}
+      <circle cx="31" cy="63" r="1" fill="#8f8b91" />
+      <circle cx="34.5" cy="66" r="1" fill="#8f8b91" />
+      <circle cx="69" cy="63" r="1" fill="#8f8b91" />
+      <circle cx="65.5" cy="66" r="1" fill="#8f8b91" />
     </svg>
   )
 }
 
 function Gorilla() {
+  const outline = '#232227'
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full">
-      {/* hair tuft */}
-      <path d="M44 26 q2 -6 6 -6 q-1 3 0 5 q2 -3 5 -3 q-1 4 -3 6 z" fill="#37332f" />
-      {/* ears: low on the sides */}
-      <circle cx="21" cy="56" r="8" fill="#4a4540" />
-      <circle cx="79" cy="56" r="8" fill="#4a4540" />
-      <circle cx="20.5" cy="56" r="4" fill="#7a7169" />
-      <circle cx="79.5" cy="56" r="4" fill="#7a7169" />
+      {/* ears with warm inner */}
+      <circle cx="20" cy="52" r="9" fill="#3a3a40" stroke={outline} strokeWidth="2" />
+      <circle cx="80" cy="52" r="9" fill="#3a3a40" stroke={outline} strokeWidth="2" />
+      <circle cx="19.5" cy="52" r="4.5" fill="#ef8d77" />
+      <circle cx="80.5" cy="52" r="4.5" fill="#ef8d77" />
       {/* head */}
-      <ellipse cx="50" cy="52" rx="27" ry="26" fill="#4a4540" />
-      {/* face plate: two brow lobes flowing into a rounded jaw */}
+      <ellipse cx="50" cy="52" rx="29" ry="27" fill="#3a3a40" stroke={outline} strokeWidth="2" />
+      {/* hair tuft */}
+      <path d="M44 25.5 q2 -6 6 -6.5 q-1 3 0 5 q2.5 -3 5.5 -2.5 q-1.5 4 -4 6 z" fill="#232227" />
+      {/* face plate: brow arch flowing into rounded jaw */}
       <path
-        d="M30 51 q0 -10 9.5 -10 q6 0 10.5 3.5 q4.5 -3.5 10.5 -3.5 q9.5 0 9.5 10 q0 5 -2.5 8.5 q3 10 -6 15.5 q-5.5 3.5 -11.5 3.5 q-6 0 -11.5 -3.5 q-9 -5.5 -6 -15.5 q-2.5 -3.5 -2.5 -8.5 z"
-        fill="#a2938a"
+        d="M29 48 q0 -13 11 -13 q6 0 10 3 q4 -3 10 -3 q11 0 11 13 q0 5 -2 8 q4 13 -8 19 q-5.5 2.5 -11 2.5 q-5.5 0 -11 -2.5 q-12 -6 -8 -19 q-2 -3 -2 -8 z"
+        fill="#b9b6bd"
+        stroke={outline}
+        strokeWidth="2"
+        strokeLinejoin="round"
       />
-      {/* eyes tucked under the brow lobes */}
-      <ellipse cx="40.5" cy="51.5" rx="5" ry="4.6" fill="#fff" />
-      <ellipse cx="59.5" cy="51.5" rx="5" ry="4.6" fill="#fff" />
-      <circle cx="40.8" cy="52" r="2.9" fill="#1c1a16" />
-      <circle cx="59.2" cy="52" r="2.9" fill="#1c1a16" />
-      <circle cx="41.8" cy="50.8" r="1" fill="#fff" />
-      <circle cx="60.2" cy="50.8" r="1" fill="#fff" />
-      {/* nose: soft bridge with comma nostrils */}
-      <path d="M45.5 62 q-2.5 3 -1 5.5 q1.5 2 3.5 0.5 q1 -3.5 -0.5 -6 q-1 -1 -2 0 z" fill="#6e5f55" />
-      <path d="M54.5 62 q2.5 3 1 5.5 q-1.5 2 -3.5 0.5 q-1 -3.5 0.5 -6 q1 -1 2 0 z" fill="#6e5f55" />
-      {/* smile */}
-      <path d="M43 74 q7 5.5 14 0" stroke="#6e5f55" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      {/* cheek shine */}
-      <ellipse cx="32.5" cy="63" rx="3.5" ry="2.2" fill="#b8a89e" opacity="0.7" />
-      <ellipse cx="67.5" cy="63" rx="3.5" ry="2.2" fill="#b8a89e" opacity="0.7" />
+      {/* eyes: outlined, big and shiny */}
+      <ellipse cx="40" cy="49.5" rx="6" ry="5.6" fill="#fff" stroke={outline} strokeWidth="1.8" />
+      <ellipse cx="60" cy="49.5" rx="6" ry="5.6" fill="#fff" stroke={outline} strokeWidth="1.8" />
+      <circle cx="40.5" cy="50" r="3.6" fill="#4a3626" />
+      <circle cx="59.5" cy="50" r="3.6" fill="#4a3626" />
+      <circle cx="41" cy="50.4" r="1.9" fill="#17161a" />
+      <circle cx="59" cy="50.4" r="1.9" fill="#17161a" />
+      <circle cx="42" cy="48.4" r="1.3" fill="#fff" />
+      <circle cx="60.8" cy="48.4" r="1.3" fill="#fff" />
+      {/* flat nose */}
+      <path d="M44 60 q6 -2.5 12 0 q1 3 -1.5 4.5 q-4.5 2 -9 0 q-2.5 -1.5 -1.5 -4.5 z" fill="#a09da5" />
+      <ellipse cx="46" cy="62" rx="2" ry="1.6" fill="#232227" />
+      <ellipse cx="54" cy="62" rx="2" ry="1.6" fill="#232227" />
+      {/* big grin with teeth */}
+      <path
+        d="M35 67 q15 13 30 0 q-1 10 -8 13 q-3.5 1.5 -7 1.5 q-3.5 0 -7 -1.5 q-7 -3 -8 -13 z"
+        fill="#2b2a2f"
+        stroke={outline}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M37.5 68.5 q12.5 10 25 0 q-0.5 4.5 -12.5 4.5 q-12 0 -12.5 -4.5 z" fill="#ffffff" />
+      {/* smile-end curls */}
+      <path d="M34 66 q-2 0 -3 -2 M66 66 q2 0 3 -2" stroke={outline} strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>
   )
 }
