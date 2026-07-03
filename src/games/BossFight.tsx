@@ -10,6 +10,7 @@ import { CenterScreen, ResultScreen, useLangs } from './common'
 const HEARTS = 3
 const CORRECT_DELAY_MS = 1200
 const WRONG_DELAY_MS = 2000
+const STEP_SECONDS = 20
 
 // Scripted dialogue trees, no SRS writes: this is situational speech
 // practice, not word-pair recall, so it never touches review schedules.
@@ -105,27 +106,33 @@ function Fight({ scenario }: { scenario: Scenario }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [hintShown, setHintShown] = useState(false)
   const [outcome, setOutcome] = useState<'playing' | 'won' | 'lost'>('playing')
+  const [timerOn, setTimerOn] = useState(false)
   const startedAt = useRef(Date.now())
   const finished = useRef(false)
-  const mountedOnce = useRef(false)
+  const stepTimer = useRef<number | null>(null)
+  const answered = useRef(false)
 
   const step = scenario.steps[stepIndex]
   const totalXp = scenario.steps.length * 2 + COMPLETION_BONUS_XP
 
-  // Every reshow of a step (advance or retry) gets a random NPC variant
-  // and re-shuffled options, so a memorized option order never carries over.
+  // Every show of a step (mount, advance, or retry) gets a random NPC
+  // variant, re-shuffled options, and a fresh answer timer, so a memorized
+  // option order never carries over and stalling costs a heart.
   useEffect(() => {
-    if (!mountedOnce.current) {
-      mountedOnce.current = true
-      return
-    }
     const s = scenario.steps[stepIndex]
-    if (!s) return
+    if (!s || outcome !== 'playing') return
     setNpcLine(pickLine(s))
     setOptions(shuffleArr(s.options))
     setFeedback(null)
     setHintShown(false)
     setPicked(null)
+    setTimerOn(false)
+    answered.current = false
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimerOn(true)))
+    stepTimer.current = window.setTimeout(() => resolveTimeout(), STEP_SECONDS * 1000)
+    return () => {
+      if (stepTimer.current) clearTimeout(stepTimer.current)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIndex, round])
 
@@ -155,8 +162,30 @@ function Fight({ scenario }: { scenario: Scenario }) {
     setOutcome('won')
   }
 
+  // Ref-guarded because it fires from a timeout closure with stale state.
+  function resolveTimeout() {
+    if (answered.current || finished.current) return
+    answered.current = true
+    playWrong()
+    setMistakeThisStep(true)
+    setFeedback({ text: step.hint ? `Too slow! ${step.hint}` : 'Too slow!', kind: 'wrong' })
+    setHearts((h) => {
+      const nextHearts = h - 1
+      setTimeout(() => {
+        if (nextHearts <= 0) {
+          setOutcome('lost')
+        } else {
+          setRound((r) => r + 1)
+        }
+      }, WRONG_DELAY_MS)
+      return nextHearts
+    })
+  }
+
   function choose(idx: number) {
-    if (picked !== null || outcome !== 'playing') return
+    if (picked !== null || outcome !== 'playing' || answered.current) return
+    answered.current = true
+    if (stepTimer.current) clearTimeout(stepTimer.current)
     const option = options[idx]
     setPicked(idx)
 
@@ -253,6 +282,17 @@ function Fight({ scenario }: { scenario: Scenario }) {
           <div
             className="h-full rounded-full bg-rose-400 transition-all"
             style={{ width: `${(remaining / scenario.steps.length) * 100}%` }}
+          />
+        </div>
+        {/* answer timer */}
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-800">
+          <div
+            className="h-full rounded-full bg-sky-400"
+            style={{
+              width: timerOn && picked === null && feedback === null ? '0%' : '100%',
+              transition:
+                timerOn && picked === null && feedback === null ? `width ${STEP_SECONDS}s linear` : 'none',
+            }}
           />
         </div>
       </div>
