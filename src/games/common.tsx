@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Mascot } from '../components/Mascot'
+import { Mascot, useMascotKind } from '../components/Mascot'
 import { playCorrect, playFanfare, playWrong } from '../lib/sound'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, padItems, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
@@ -143,7 +143,7 @@ export function ResultScreen({
   summary?: string
 }) {
   const navigate = useNavigate()
-  const { target } = useLangs()
+  const mascot = useMascotKind()
 
   useEffect(() => {
     playFanfare()
@@ -151,7 +151,7 @@ export function ResultScreen({
 
   return (
     <CenterScreen>
-      <Mascot lang={target} pose="cheer" size={88} />
+      <Mascot kind={mascot} pose="cheer" size={88} />
       <p className="mt-4 text-3xl font-extrabold text-amber-400">+{stats.xp} XP</p>
       <p className="mt-3 text-lg font-semibold text-slate-200">
         {summary ?? `${stats.correct} of ${stats.answered} correct`}

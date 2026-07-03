@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Mascot } from '../components/Mascot'
+import { MASCOTS, Mascot, useMascotKind } from '../components/Mascot'
 import { buildQueue } from '../lib/queue'
 import { setSoundEnabled, soundEnabled } from '../lib/sound'
+import { supabase } from '../lib/supabase'
 import { fetchUserStats } from '../lib/stats'
 import type { UserStats } from '../lib/stats'
 import { useVoiceAvailable } from '../lib/tts'
@@ -27,7 +28,9 @@ const LISTENING_GAMES = [
 ]
 
 export default function Home() {
-  const { session, profile, signOut } = useAuth()
+  const { session, profile, signOut, refreshProfile } = useAuth()
+  const mascot = useMascotKind()
+  const [picking, setPicking] = useState(false)
   const [counts, setCounts] = useState<{ due: number; fresh: number } | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
   const voiceAvailable = useVoiceAvailable(profile?.target_language ?? 'sv')
@@ -52,7 +55,9 @@ export default function Home() {
       <div className="mx-auto max-w-md">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <Mascot lang={profile.target_language} pose="idle" size={56} />
+            <button onClick={() => setPicking(!picking)} aria-label="Choose your mascot">
+              <Mascot kind={mascot} pose="idle" size={56} />
+            </button>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight">
                 <span className="text-amber-400">Hej</span>
@@ -78,6 +83,31 @@ export default function Home() {
             </button>
           </div>
         </div>
+
+        {picking && (
+          <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <p className="text-sm font-semibold text-slate-300">Pick your study buddy</p>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {MASCOTS.map((m) => (
+                <button
+                  key={m.kind}
+                  onClick={async () => {
+                    if (!session) return
+                    await supabase.from('profiles').update({ mascot: m.kind }).eq('id', session.user.id)
+                    await refreshProfile()
+                    setPicking(false)
+                  }}
+                  className={`flex flex-col items-center gap-1 rounded-xl border p-2 transition active:scale-95 ${
+                    mascot === m.kind ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700 bg-slate-950'
+                  }`}
+                >
+                  <Mascot kind={m.kind} pose="idle" size={44} />
+                  <span className="text-xs text-slate-400">{m.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {stats && (
           <div className="mt-6 grid grid-cols-3 gap-3">

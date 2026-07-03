@@ -5,6 +5,7 @@ export interface Profile {
   display_name: string
   target_language: Language | null
   daily_goal: number
+  mascot: string | null
 }
 
 export interface Pack {
