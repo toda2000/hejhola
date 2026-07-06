@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { pickDistractors, shuffleArr } from '../lib/game'
+import { playCorrect, playWrong } from '../lib/sound'
 import { speak } from '../lib/tts'
 import { EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 import { CenterScreen } from './common'
@@ -40,12 +41,19 @@ export default function MultipleChoice() {
   function choose(wordId: string) {
     if (picked !== null) return
     setPicked(wordId)
+    // Instant feedback; the round waits on Continue so the audio can finish and
+    // a wrong answer stays on screen while you study the correct one.
+    if (wordId === answerId) playCorrect()
+    else playWrong()
     // On native-prompt questions the target was hidden; now it's safe to hear it.
     if (!promptIsTarget) speak(targetWord, game.target)
-    setTimeout(() => {
-      setPicked(null)
-      game.answer(wordId === answerId ? 'good' : 'again')
-    }, wordId === answerId ? 500 : 1200)
+  }
+
+  function advance() {
+    if (picked === null) return
+    const grade = picked === answerId ? 'good' : 'again'
+    setPicked(null)
+    game.answer(grade, { silent: true })
   }
 
   return (
@@ -87,6 +95,16 @@ export default function MultipleChoice() {
           )
         })}
       </div>
+
+      {picked !== null && (
+        <button
+          onClick={advance}
+          autoFocus
+          className="mt-4 rounded-xl bg-amber-400 py-4 text-lg font-semibold text-slate-950 transition active:scale-[0.98]"
+        >
+          Continue
+        </button>
+      )}
     </GameChrome>
   )
 }

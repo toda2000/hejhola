@@ -27,7 +27,7 @@ export interface GameState {
   stats: { answered: number; correct: number; xp: number }
   target: Language
   native: Language
-  answer: (grade: Grade) => void
+  answer: (grade: Grade, opts?: { silent?: boolean }) => void
 }
 
 // One hook drives every quiz game. Due and new words come first and carry
@@ -59,11 +59,14 @@ export function useGameRound(gameType: string, wordFilter?: (word: Word) => bool
   const target = profile?.target_language ?? 'sv'
   const native: Language = target === 'sv' ? 'es' : 'sv'
 
-  function answer(grade: Grade) {
+  function answer(grade: Grade, opts?: { silent?: boolean }) {
     if (!session || phase !== 'playing') return
     const { item, srsEligible } = round.items[index]
-    if (isCorrect(grade)) playCorrect()
-    else playWrong()
+    // Callers that give instant feedback on pick can advance silently here.
+    if (!opts?.silent) {
+      if (isCorrect(grade)) playCorrect()
+      else playWrong()
+    }
     if (srsEligible) {
       submitAnswer(session.user.id, item, grade, gameType, Date.now() - shownAt.current)
     } else {
