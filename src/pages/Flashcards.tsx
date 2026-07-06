@@ -55,6 +55,19 @@ export default function Flashcards() {
       .catch(() => setPhase('empty'))
   }, [session])
 
+  // Speak the target word as it comes into view: recognition cards show it on
+  // the front, so speak on show; production cards hide it until the answer is
+  // revealed, so wait for the flip.
+  useEffect(() => {
+    if (phase !== 'playing') return
+    const card = queue[index]
+    const tgt = profile?.target_language
+    if (!card || !tgt) return
+    const producing = (card.srs?.reps ?? 0) >= 2
+    if (producing ? revealed : !revealed) speak(card.word[tgt], tgt)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, revealed, phase])
+
   if (!session || !profile?.target_language) return null
   const target = profile.target_language
   const native = target === 'sv' ? 'es' : 'sv'

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { pickDistractors, shuffleArr } from '../lib/game'
+import { speak } from '../lib/tts'
 import { EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 import { CenterScreen } from './common'
 
@@ -17,16 +18,30 @@ export default function MultipleChoice() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.item])
 
+  // Speak the target word when it's the visible prompt. When the prompt is the
+  // native word the target is hidden among the options, so we hold the audio
+  // until an answer is picked (see choose) to avoid giving it away.
+  useEffect(() => {
+    if (game.item && question && question.promptLang === game.target) {
+      speak(game.item.word[game.target], game.target)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.item])
+
   if (game.phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
   if (game.phase === 'empty') return <EmptyScreen />
   if (game.phase === 'done') return <ResultScreen stats={game.stats} />
   if (!game.item || !question) return null
 
   const answerId = game.item.word.id
+  const targetWord = game.item.word[game.target]
+  const promptIsTarget = question.promptLang === game.target
 
   function choose(wordId: string) {
     if (picked !== null) return
     setPicked(wordId)
+    // On native-prompt questions the target was hidden; now it's safe to hear it.
+    if (!promptIsTarget) speak(targetWord, game.target)
     setTimeout(() => {
       setPicked(null)
       game.answer(wordId === answerId ? 'good' : 'again')
@@ -40,6 +55,17 @@ export default function MultipleChoice() {
         <p className="mt-3 text-center text-3xl font-bold text-slate-100">
           {game.item.word[question.promptLang]}
         </p>
+        {promptIsTarget && (
+          <button
+            onClick={() => speak(targetWord, game.target)}
+            className="mt-4 flex h-11 w-11 items-center justify-center rounded-full border border-slate-700 bg-slate-800 transition active:scale-90"
+            aria-label="Hear the word"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5 fill-slate-300">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div className="grid gap-3">
