@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, shuffleArr } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
+import { speak } from '../lib/tts'
 import type { Word } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
@@ -55,6 +56,14 @@ export default function Articles() {
       .catch(() => setPhase('empty'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
+
+  // Speak the noun as each question appears; the article stays hidden.
+  useEffect(() => {
+    if (phase !== 'playing') return
+    const q = questions[index]
+    if (q) speak(q.display, target)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, phase])
 
   if (phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
   if (phase === 'empty') {
@@ -125,6 +134,15 @@ export default function Articles() {
           )}
           {question.display}
         </p>
+        <button
+          onClick={() => speak(question.display, target)}
+          className="mt-4 flex h-11 w-11 items-center justify-center rounded-full border border-slate-700 bg-slate-800 transition active:scale-90"
+          aria-label="Hear the word"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5 fill-slate-300">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
+          </svg>
+        </button>
       </div>
 
       <div className={`grid gap-2 ${question.choices.length === 2 ? 'grid-cols-2' : 'grid-cols-4'}`}>

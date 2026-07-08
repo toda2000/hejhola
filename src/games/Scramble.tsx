@@ -4,6 +4,7 @@ import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, shuff
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
+import { speak } from '../lib/tts'
 import type { Grade } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
@@ -98,6 +99,7 @@ export default function Scramble() {
       const guess = next.map((x) => letters[x]).join('')
       if (guess === word) {
         playCorrect()
+        speak(current.item.word[target], target)
         setTimeout(() => advance(failedOnce ? 'hard' : 'good'), 500)
       } else {
         playWrong()
@@ -113,6 +115,7 @@ export default function Scramble() {
 
   function reveal() {
     playWrong()
+    speak(current.item.word[target], target)
     setRevealed(true)
     setTimeout(() => advance('again'), 1400)
   }

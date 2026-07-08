@@ -8,6 +8,7 @@ import { COMPLETION_BONUS_XP, finishGame, shuffleArr, submitAnswer } from '../li
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
 import { isAnswerCorrect } from '../lib/text'
+import { speak } from '../lib/tts'
 import { LANGUAGE_NAMES } from '../lib/types'
 import type { Grade } from '../lib/types'
 import { CenterScreen, GameChrome, ResultScreen, useLangs } from './common'
@@ -90,6 +91,8 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
     if (correct) playCorrect()
     else playWrong()
     setFeedback(correct ? 'correct' : 'wrong')
+    // Reveal is when the target word appears, so hear how it's pronounced.
+    speak(expected, target)
     setTimeout(() => {
       setFeedback(null)
       setInput('')

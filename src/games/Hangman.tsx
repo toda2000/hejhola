@@ -5,6 +5,7 @@ import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { stripDiacritics } from '../lib/text'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
+import { speak } from '../lib/tts'
 import type { Grade } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
@@ -105,6 +106,7 @@ export default function Hangman() {
       setWrong(nextWrong)
       if (nextWrong >= MAX_WRONG) {
         playWrong()
+        speak(current.item.word[target], target)
         setOutcome('lost')
         setTimeout(() => advance('again'), 1600)
       }
@@ -115,6 +117,7 @@ export default function Hangman() {
       .every((ch) => [...nextGuessed].some((g) => matches(g, ch)))
     if (allRevealed) {
       playCorrect()
+      speak(current.item.word[target], target)
       setOutcome('won')
       setTimeout(() => advance(wrong <= 2 ? 'good' : 'hard'), 900)
     }

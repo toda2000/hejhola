@@ -4,6 +4,7 @@ import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, pickD
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
+import { speak } from '../lib/tts'
 import type { Grade, Word } from '../lib/types'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
@@ -62,6 +63,12 @@ export default function FallingWords() {
       cancelAnimationFrame(raf)
       if (missTimer.current) clearTimeout(missTimer.current)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, index])
+
+  // Speak each falling word so you hear it as it appears.
+  useEffect(() => {
+    if (phase === 'playing' && current) speak(current.item.word[target], target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, index])
 

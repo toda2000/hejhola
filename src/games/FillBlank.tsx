@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { blankSentence, isAnswerCorrect } from '../lib/text'
+import { speak } from '../lib/tts'
 import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 
 export default function FillBlank() {
@@ -26,6 +27,8 @@ export default function FillBlank() {
     if (feedback !== null || input.trim() === '') return
     const correct = isAnswerCorrect(input, expected)
     setFeedback(correct ? 'correct' : 'wrong')
+    // Reveal fills in the missing target word, so hear how it's pronounced.
+    speak(expected, game.target)
     setTimeout(() => {
       setFeedback(null)
       setInput('')

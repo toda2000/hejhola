@@ -3,7 +3,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, shuffleArr, submitAnswer } from '../lib/game'
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect } from '../lib/sound'
-import { CenterScreen, EmptyScreen, GameChrome, ResultScreen } from './common'
+import { speak } from '../lib/tts'
+import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
 const PAIRS = 6
 
@@ -15,6 +16,7 @@ interface Card {
 
 export default function MemoryMatch() {
   const { session } = useAuth()
+  const { target } = useLangs()
   const [phase, setPhase] = useState<'loading' | 'empty' | 'playing' | 'done'>('loading')
   const [cards, setCards] = useState<Card[]>([])
   const [flipped, setFlipped] = useState<number[]>([])
@@ -81,6 +83,8 @@ export default function MemoryMatch() {
     if (first.wordId === card.wordId && first.lang !== card.lang) {
       playCorrect()
       const arcade = items.current.get(card.wordId)
+      // Hear the matched word in the language you're learning.
+      if (arcade) speak(arcade.item.word[target], target)
       if (arcade?.srsEligible) {
         submitAnswer(session.user.id, arcade.item, 'good', 'memory', 0)
       } else {

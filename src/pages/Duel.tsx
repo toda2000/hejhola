@@ -9,6 +9,7 @@ import type { Duel as DuelRow, DuelGame, DuelResult } from '../lib/duel'
 import { finishGame, pickDistractors, shuffleArr, submitAnswer } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { isAnswerCorrect } from '../lib/text'
+import { speak } from '../lib/tts'
 import type { Profile, SrsState, Word } from '../lib/types'
 import { useLangs } from '../games/common'
 
@@ -230,25 +231,26 @@ function DuelSegment({
       'duel',
       0,
     )
-    const nextScore = score + (correct ? POINTS_PER_WORD : 0)
-    const nextCorrect = correctCount + (correct ? 1 : 0)
-    setScore(nextScore)
-    setCorrectCount(nextCorrect)
+    setScore((s) => s + (correct ? POINTS_PER_WORD : 0))
+    setCorrectCount((c) => c + (correct ? 1 : 0))
     setFeedback(correct ? 'correct' : 'wrong')
+    // Hear the answer; the round waits for Continue so the audio isn't cut off.
+    speak(word[target], target)
+  }
 
-    setTimeout(() => {
-      setFeedback(null)
-      setInput('')
-      setPicked(null)
-      setPickedLetters([])
-      if (index + 1 >= words.length) {
-        setSubmitting(true)
-        finishGame(session.user.id, 'duel', nextCorrect, nextCorrect * 2 + (isLastSegment ? 5 : 0), startedAt.current)
-        void onDone(nextScore)
-      } else {
-        setIndex(index + 1)
-      }
-    }, correct ? 500 : 1500)
+  function advance() {
+    if (!session || feedback === null) return
+    setInput('')
+    setPicked(null)
+    setPickedLetters([])
+    setFeedback(null)
+    if (index + 1 >= words.length) {
+      setSubmitting(true)
+      finishGame(session.user.id, 'duel', correctCount, correctCount * 2 + (isLastSegment ? 5 : 0), startedAt.current)
+      void onDone(score)
+    } else {
+      setIndex(index + 1)
+    }
   }
 
   function submitTyped(e: FormEvent) {
@@ -393,6 +395,16 @@ function DuelSegment({
             Undo
           </button>
         </>
+      )}
+
+      {feedback !== null && (
+        <button
+          onClick={advance}
+          autoFocus
+          className="mt-4 rounded-xl bg-rose-400 py-4 text-lg font-semibold text-slate-950 transition active:scale-[0.98]"
+        >
+          Continue
+        </button>
       )}
     </div>
   )
