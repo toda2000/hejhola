@@ -20,8 +20,8 @@ export function findVoice(lang: Language): SpeechSynthesisVoice | null {
   )
 }
 
-export function speak(text: string, lang: Language, rate = 0.9): void {
-  if (!('speechSynthesis' in window)) return
+export function speak(text: string, lang: Language, rate = 0.9, explicit = false): void {
+  if (!('speechSynthesis' in window) || (!explicit && localStorage.getItem('hejhola-voice') === 'off')) return
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   const voice = findVoice(lang)
@@ -58,3 +58,5 @@ export function useVoiceAvailable(lang: Language): boolean | null {
 
   return available
 }
+
+export function canSpeak() { return 'speechSynthesis' in window }

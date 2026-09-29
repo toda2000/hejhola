@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchTrickyWords } from '../lib/focus'
 import type { FocusWord } from '../lib/focus'
+import { ErrorNotice } from '../components/UI'
+import { errorMessage, fetchAll } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { useLangs } from '../games/common'
 
@@ -43,6 +45,9 @@ interface WeekBar {
 
 export default function Progress() {
   const { session } = useAuth()
+  const userId = session?.user.id
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const { target, native } = useLangs()
   const [days, setDays] = useState<DayBar[] | null>(null)
   const [games, setGames] = useState<GameAccuracy[]>([])
@@ -52,7 +57,8 @@ export default function Progress() {
   const [pickedDay, setPickedDay] = useState<DayBar | null>(null)
 
   useEffect(() => {
-    if (!session) return
+    if (!userId) return
+    setError(null); setDays(null)
     const since30 = new Date()
     since30.setDate(since30.getDate() - 29)
     since30.setHours(0, 0, 0, 0)
@@ -60,18 +66,11 @@ export default function Progress() {
     since8w.setDate(since8w.getDate() - 7 * 8)
 
     void Promise.all([
-      supabase
-        .from('review_log')
-        .select('created_at, correct, game_type')
-        .eq('user_id', session.user.id)
-        .gte('created_at', since30.toISOString()),
-      supabase
-        .from('srs_state')
-        .select('created_at')
-        .eq('user_id', session.user.id),
-      fetchTrickyWords(session.user.id, 10),
+      fetchAll<{ created_at: string; correct: boolean; game_type: string }>((from, to) => supabase.from('review_log').select('created_at, correct, game_type').eq('user_id', userId).gte('created_at', since30.toISOString()).order('created_at').order('id').range(from, to)),
+      fetchAll<{ created_at: string }>((from, to) => supabase.from('srs_state').select('created_at').eq('user_id', userId).order('word_id').range(from, to)),
+      fetchTrickyWords(userId, 10),
     ]).then(([reviewsRes, srsRes, trickyWords]) => {
-      const reviews = reviewsRes.data ?? []
+      const reviews = reviewsRes
 
       // Reviews per day, last 30 days including empty days.
       const perDay = new Map<string, number>()
@@ -101,12 +100,11 @@ export default function Progress() {
       }
       setGames(
         [...perGame.values()]
-          .filter((g) => g.total >= 5)
           .sort((a, b) => b.correct / b.total - a.correct / a.total),
       )
 
       // New words started per week, last 8 weeks.
-      const srsRows = srsRes.data ?? []
+      const srsRows = srsRes
       setWordsStarted(srsRows.length)
       const perWeek = new Map<string, number>()
       for (const s of srsRows) {
@@ -125,8 +123,8 @@ export default function Progress() {
       setWeeks(weekBars)
 
       setTricky(trickyWords)
-    })
-  }, [session])
+    }).catch(e => setError(errorMessage(e)))
+  }, [userId, attempt])
 
   const totalReviews = days?.reduce((s, d) => s + d.count, 0) ?? 0
   const overallAccuracy = games.reduce((s, g) => s + g.correct, 0) / Math.max(1, games.reduce((s, g) => s + g.total, 0))
@@ -141,7 +139,7 @@ export default function Progress() {
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">Home</Link>
         </div>
 
-        {days === null ? (
+        {error ? <ErrorNotice message={error} retry={() => setAttempt(v => v + 1)} /> : days === null ? (
           <p className="mt-8 text-slate-400">Loading...</p>
         ) : (
           <>
@@ -187,7 +185,7 @@ export default function Progress() {
 
             <Section title="Accuracy by game">
               {games.length === 0 ? (
-                <Empty text="Play at least 5 rounds of a game to see accuracy here." />
+                <Empty text="Your first answers will appear here. Small samples can vary." />
               ) : (
                 <div className="space-y-2.5">
                   {games.map((g) => {
@@ -197,7 +195,7 @@ export default function Progress() {
                         <div className="flex items-baseline justify-between text-sm">
                           <span className="text-slate-300">{GAME_NAMES[g.game] ?? g.game}</span>
                           <span className="text-slate-400">
-                            {pct}% <span className="text-slate-600">of {g.total}</span>
+                            {pct}% <span className="text-slate-600">of {g.total}{g.total < 5 ? " · small sample" : ""}</span>
                           </span>
                         </div>
                         <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-800">

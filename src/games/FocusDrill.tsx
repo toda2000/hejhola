@@ -7,30 +7,34 @@ import type { FocusWord } from '../lib/focus'
 import { COMPLETION_BONUS_XP, finishGame, shuffleArr, submitAnswer } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { XP_PER_GRADE, isCorrect } from '../lib/srs'
-import { isAnswerCorrect } from '../lib/text'
+import { matchAnswer } from '../lib/text'
 import { speak } from '../lib/tts'
 import { LANGUAGE_NAMES } from '../lib/types'
 import type { Grade } from '../lib/types'
-import { CenterScreen, GameChrome, ResultScreen, useLangs } from './common'
+import { GameErrorScreen, CenterScreen, GameChrome, ResultScreen, useLangs } from './common'
 
 // One typing drill, two word sources: your most-failed words or your
 // starred favorites. Real SRS reviews either way; drilling a struggling
 // word early is the point.
 export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
   const { session } = useAuth()
+  const userId = session?.user.id
   const { target, native } = useLangs()
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [phase, setPhase] = useState<'loading' | 'empty' | 'playing' | 'done'>('loading')
   const [items, setItems] = useState<FocusWord[]>([])
   const [index, setIndex] = useState(0)
   const [input, setInput] = useState('')
-  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)
+  const [feedback, setFeedback] = useState<'correct' | 'close' | 'wrong' | null>(null)
   const [stats, setStats] = useState({ answered: 0, correct: 0, xp: 0 })
   const startedAt = useRef(Date.now())
   const shownAt = useRef(Date.now())
 
   useEffect(() => {
-    if (!session) return
-    const fetcher = mode === 'tricky' ? fetchTrickyWords(session.user.id) : fetchStarredWords(session.user.id)
+    if (!userId) return
+    setError(null); setPhase('loading')
+    const fetcher = mode === 'tricky' ? fetchTrickyWords(userId) : fetchStarredWords(userId)
     fetcher
       .then((words) => {
         const round = mode === 'tricky' ? words : shuffleArr(words).slice(0, 10)
@@ -39,11 +43,12 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
         startedAt.current = Date.now()
         shownAt.current = Date.now()
       })
-      .catch(() => setPhase('empty'))
-  }, [session, mode])
+      .catch(() => { setError('Your focus words could not be loaded. Please reconnect.'); setPhase('empty') })
+  }, [userId, mode, attempt])
 
   if (phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
 
+  if (error) return <GameErrorScreen message={error} retry={() => setAttempt(v => v + 1)} />
   if (phase === 'empty') {
     return (
       <CenterScreen>
@@ -87,18 +92,14 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     if (feedback !== null || input.trim() === '') return
-    const correct = isAnswerCorrect(input, expected)
+    const result = matchAnswer(input, expected)
+    const correct = result === 'correct'
     if (correct) playCorrect()
     else playWrong()
-    setFeedback(correct ? 'correct' : 'wrong')
+    setFeedback(result)
     // Reveal is when the target word appears, so hear how it's pronounced.
     speak(expected, target)
-    setTimeout(() => {
-      setFeedback(null)
-      setInput('')
-      shownAt.current = Date.now()
-      advance(correct ? 'good' : 'again')
-    }, correct ? 600 : 1800)
+
   }
 
   return (
@@ -109,7 +110,7 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
         </p>
         <p className="mt-3 text-center text-3xl font-bold text-slate-100">{current.word[native]}</p>
         {feedback === 'correct' && <p className="mt-4 text-lg font-semibold text-emerald-400">{expected}</p>}
-        {feedback === 'wrong' && (
+        {feedback && feedback !== 'correct' && (
           <p className="mt-4 text-lg font-semibold text-rose-400">
             Correct: <span className="text-emerald-300">{expected}</span>
           </p>
@@ -118,7 +119,7 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
 
       <form onSubmit={submit} className="space-y-3">
         <input
-          value={input}
+          aria-label={`Answer in ${LANGUAGE_NAMES[target]}`} readOnly={!!feedback} value={input}
           onChange={(e) => setInput(e.target.value)}
           autoFocus
           autoCapitalize="none"
@@ -127,6 +128,7 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
           placeholder={`Type it in ${LANGUAGE_NAMES[target]}...`}
           className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-4 text-lg text-slate-100 placeholder-slate-500 outline-none focus:border-amber-400"
         />
+        {feedback && <button type="button" className="button primary" onClick={() => { advance(feedback === "correct" ? "good" : "again"); setFeedback(null); setInput(""); shownAt.current = Date.now() }}>Continue</button>}
         <button
           type="submit"
           disabled={feedback !== null || input.trim() === ''}

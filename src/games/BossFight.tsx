@@ -37,13 +37,14 @@ function markCleared(userId: string, scenarioId: string): void {
 
 export default function BossFight() {
   const { session } = useAuth()
+  const userId = session?.user.id
   const { target } = useLangs()
   const [scenario, setScenario] = useState<Scenario | null>(null)
   const [cleared, setCleared] = useState<Set<string>>(new Set())
 
   useEffect(() => {
-    if (session) setCleared(loadCleared(session.user.id))
-  }, [session])
+    if (userId) setCleared(loadCleared(userId))
+  }, [userId])
 
   if (scenario) {
     return <Fight key={scenario.id} scenario={scenario} />
@@ -58,7 +59,7 @@ export default function BossFight() {
           <h1 className="text-xl font-bold text-slate-100">Boss fight</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">Home</Link>
         </div>
-        <p className="mt-1 text-sm text-slate-400">Talk your way through a real situation.</p>
+        <p className="mt-1 text-sm text-slate-400">Talk your way through a real situation. Cleared badges are saved on this device.</p>
 
         <div className="mt-6 space-y-3">
           {list.map((s) => (

@@ -28,6 +28,7 @@ export async function fetchStarredWords(userId: string): Promise<FocusWord[]> {
     supabase.from('srs_state').select('*').eq('user_id', userId),
   ])
   if (starsRes.error) throw starsRes.error
+  if (srsRes.error) throw srsRes.error
   const srsByWord = new Map(((srsRes.data ?? []) as SrsState[]).map((s) => [s.word_id, s]))
   return ((starsRes.data ?? []) as unknown as { word_id: string; words: Word }[])
     .filter((row) => row.words)
@@ -39,14 +40,17 @@ export async function fetchStarredWords(userId: string): Promise<FocusWord[]> {
 }
 
 export async function fetchStarredIds(userId: string): Promise<Set<string>> {
-  const { data } = await supabase.from('starred_words').select('word_id').eq('user_id', userId)
+  const { data, error } = await supabase.from('starred_words').select('word_id').eq('user_id', userId)
+  if (error) throw error
   return new Set((data ?? []).map((r) => r.word_id))
 }
 
 export async function setStarred(userId: string, wordId: string, on: boolean): Promise<void> {
   if (on) {
-    await supabase.from('starred_words').upsert({ user_id: userId, word_id: wordId })
+    const { error } = await supabase.from('starred_words').upsert({ user_id: userId, word_id: wordId })
+    if (error) throw error
   } else {
-    await supabase.from('starred_words').delete().eq('user_id', userId).eq('word_id', wordId)
+    const { error } = await supabase.from('starred_words').delete().eq('user_id', userId).eq('word_id', wordId)
+    if (error) throw error
   }
 }

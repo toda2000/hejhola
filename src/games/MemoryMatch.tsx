@@ -4,7 +4,7 @@ import { COMPLETION_BONUS_XP, buildRound, finishGame, logAnswer, padItems, shuff
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect } from '../lib/sound'
 import { speak } from '../lib/tts'
-import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
+import { GameErrorScreen, CenterScreen, EmptyScreen, GameChrome, ResultScreen, useLangs } from './common'
 
 const PAIRS = 6
 
@@ -16,7 +16,10 @@ interface Card {
 
 export default function MemoryMatch() {
   const { session } = useAuth()
+  const userId = session?.user.id
   const { target } = useLangs()
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [phase, setPhase] = useState<'loading' | 'empty' | 'playing' | 'done'>('loading')
   const [cards, setCards] = useState<Card[]>([])
   const [flipped, setFlipped] = useState<number[]>([])
@@ -27,8 +30,9 @@ export default function MemoryMatch() {
   const locked = useRef(false)
 
   useEffect(() => {
-    if (!session) return
-    buildRound(session.user.id, 999)
+    if (!userId) return
+    setError(null); setPhase('loading')
+    buildRound(userId, 999)
       .then((round) => {
         const picked = padItems(round, (w) => w.sv.length <= 14 && w.es.length <= 14, PAIRS).slice(0, PAIRS)
         if (picked.length < 3) {
@@ -47,10 +51,11 @@ export default function MemoryMatch() {
         startedAt.current = Date.now()
         setPhase('playing')
       })
-      .catch(() => setPhase('empty'))
-  }, [session])
+      .catch(() => { setError('Your words could not be loaded. Please reconnect.'); setPhase('empty') })
+  }, [userId, attempt])
 
   if (phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
+  if (error) return <GameErrorScreen message={error} retry={() => setAttempt(v => v + 1)} />
   if (phase === 'empty') return <EmptyScreen message="Not enough words available. Activate more packs first." />
 
   const pairCount = items.current.size

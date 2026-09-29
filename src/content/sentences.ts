@@ -26,6 +26,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'sv-learn-swedish-today',
+    alsoCorrect: [["jag","vill","lära mig","svenska","Idag"]],
     lang: 'sv',
     prompt: 'Say: Today I want to learn Swedish.',
     chunks: ['Idag', 'vill', 'jag', 'lära mig', 'svenska'],
@@ -85,6 +86,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'sv-tomorrow-stockholm',
+    alsoCorrect: [["vi","åker","till Stockholm","Imorgon"]],
     lang: 'sv',
     prompt: 'Say: Tomorrow we are going to Stockholm.',
     chunks: ['Imorgon', 'åker', 'vi', 'till Stockholm'],
@@ -129,6 +131,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'sv-cold-outside',
+    alsoCorrect: [["det","är","kallt","ute","Idag"]],
     lang: 'sv',
     prompt: 'Say that it is cold outside today.',
     chunks: ['Idag', 'är', 'det', 'kallt', 'ute'],
@@ -233,6 +236,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'es-bread-tomorrow',
+    alsoCorrect: [["mañana","Quiero","comprar","pan"]],
     lang: 'es',
     prompt: 'Say you want to buy bread tomorrow.',
     chunks: ['Quiero', 'comprar', 'pan', 'mañana'],
@@ -250,7 +254,7 @@ export const SENTENCES: SentenceItem[] = [
     lang: 'es',
     prompt: 'Say you are a little tired.',
     chunks: ['Estoy', 'un poco', 'cansado'],
-    explanation: 'Temporary states take estar: "Estoy cansado". (Cansada if your wife steals your phone.)',
+    explanation: 'For feeling tired, use estar: "Estoy cansado". (Cansada if your wife steals your phone.)',
     tags: ['feelings', 'ser-estar'],
   },
   {
@@ -270,6 +274,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'es-raining-today',
+    alsoCorrect: [["está","lloviendo","Hoy"]],
     lang: 'es',
     prompt: 'Say it is raining today.',
     chunks: ['Hoy', 'está', 'lloviendo'],
@@ -453,6 +458,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'sv-call-tomorrow',
+    alsoCorrect: [["imorgon","ringer","Jag"]],
     lang: 'sv',
     prompt: 'Say you will call tomorrow.',
     chunks: ['Jag', 'ringer', 'imorgon'],
@@ -537,7 +543,7 @@ export const SENTENCES: SentenceItem[] = [
     lang: 'es',
     prompt: 'Say you are allergic to nuts.',
     chunks: ['Soy', 'alérgico', 'a los frutos secos'],
-    explanation: 'Allergies count as a permanent trait, so ser: "Soy alérgico".',
+    explanation: 'To describe being allergic, use ser: "Soy alérgico".',
     tags: ['restaurant', 'health', 'ser-estar'],
   },
   {
@@ -598,6 +604,7 @@ export const SENTENCES: SentenceItem[] = [
   },
   {
     id: 'es-call-tomorrow',
+    alsoCorrect: [["mañana","Te","llamo"]],
     lang: 'es',
     prompt: 'Say you will call them tomorrow.',
     chunks: ['Te', 'llamo', 'mañana'],

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { pickDistractors, shuffleArr } from '../lib/game'
-import { speak } from '../lib/tts'
-import { CenterScreen, EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
+import { speak, useVoiceAvailable } from '../lib/tts'
+import { GameErrorScreen, CenterScreen, EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 
 export default function HearPick() {
   const game = useGameRound('hear_pick')
+  const voice = useVoiceAvailable(game.target)
   const [picked, setPicked] = useState<string | null>(null)
 
   const options = useMemo(() => {
@@ -15,11 +16,13 @@ export default function HearPick() {
 
   // Speak each new word automatically; the button replays it.
   useEffect(() => {
-    if (game.item) speak(game.item.word[game.target], game.target)
+    if (game.item) speak(game.item.word[game.target], game.target, 0.9, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.item])
 
   if (game.phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
+  if (game.error) return <GameErrorScreen message={game.error} retry={game.retry} />
+  if (voice === false) return <EmptyScreen message="Your device has no voice for this language. Try a reading exercise instead." />
   if (game.phase === 'empty') return <EmptyScreen />
   if (game.phase === 'done') return <ResultScreen stats={game.stats} />
   if (!game.item) return null
@@ -41,7 +44,7 @@ export default function HearPick() {
       <div className="flex flex-1 flex-col items-center justify-center">
         <p className="text-sm text-slate-500">What do you hear?</p>
         <button
-          onClick={() => speak(game.item!.word[target], target)}
+          onClick={() => speak(game.item!.word[target], target, 0.9, true)}
           className="mt-6 flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/60 bg-amber-400/10 text-4xl transition active:scale-90"
           aria-label="Play the word again"
         >

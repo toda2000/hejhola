@@ -332,7 +332,7 @@ export const SCENARIOS: Scenario[] = [
         npc: '¿Y para tomar?',
         hint: "He's asking what you want to drink.",
         options: [
-          { text: 'Un jugo de naranja, por favor.', correct: true, reaction: 'Natural, recién exprimido.' },
+          { text: 'Un café, por favor.', correct: true, reaction: 'Un café, al tiro.' },
           { text: 'Sí, me gusta el fútbol.', correct: false, reaction: 'A mí también, pero eso no se toma.' },
           { text: 'No, gracias, ya comí.', correct: false, reaction: 'Pero si todavía no le traigo nada...' },
         ],
@@ -417,7 +417,7 @@ export const SCENARIOS: Scenario[] = [
         options: [
           { text: 'Muchas gracias, igualmente.', correct: true, reaction: 'Gracias a usted. Andén cinco.' },
           { text: 'Tengo ocho mil años.', correct: false, reaction: 'Qué coincidencia con el precio. Buen viaje.' },
-          { text: '¿Dónde está el andén cinco?', correct: false, reaction: 'Buena pregunta, ¡pero primero un gracias!' },
+          { text: '¿Dónde está el andén cinco?', correct: true, reaction: 'Al fondo a la derecha. ¡Buen viaje!' },
         ],
       },
     ],

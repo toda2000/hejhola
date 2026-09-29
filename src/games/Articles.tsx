@@ -55,7 +55,7 @@ export default function Articles() {
       })
       .catch(() => setPhase('empty'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session])
+  }, [session?.user.id])
 
   // Speak the noun as each question appears; the article stays hidden.
   useEffect(() => {

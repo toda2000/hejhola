@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'HejHola',
         short_name: 'HejHola',
         description: 'Swedish-Spanish language games for two',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#f6f3ed',
+        background_color: '#f6f3ed',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -24,32 +24,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Reads (words, packs, SRS state) fall back to the last good copy,
-        // so the games keep working offline.
-        runtimeCaching: [
-          {
-            urlPattern: ({ url, request }) =>
-              url.pathname.startsWith('/rest/v1/') && request.method === 'GET',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-reads',
-              networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 14 },
-            },
-          },
-          // Game writes made offline are queued and replayed when the
-          // connection returns (up to 24h).
-          {
-            urlPattern: ({ url }) =>
-              /\/rest\/v1\/(srs_state|review_log|game_sessions|duel_results|user_pack_state)/.test(url.pathname),
-            handler: 'NetworkOnly',
-            method: 'POST',
-            options: {
-              backgroundSync: { name: 'game-writes', options: { maxRetentionTime: 24 * 60 } },
-            },
-          },
-        ],
+        navigateFallbackDenylist: [/^\/auth\//],
       },
+
     }),
   ],
 })

@@ -5,28 +5,32 @@ import { fetchScoreboard } from '../lib/stats'
 import type { ScoreboardEntry } from '../lib/stats'
 import { fetchDuelHistory } from '../lib/duel'
 import type { DuelHistoryEntry } from '../lib/duel'
+import { ErrorNotice } from '../components/UI'
+import { errorMessage } from '../lib/data'
 import { LANGUAGE_NAMES } from '../lib/types'
 
 export default function Scoreboard() {
   const { session } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [entries, setEntries] = useState<ScoreboardEntry[] | null>(null)
   const [history, setHistory] = useState<DuelHistoryEntry[]>([])
 
   useEffect(() => {
-    fetchScoreboard().then(setEntries).catch(() => setEntries([]))
-    fetchDuelHistory().then(setHistory).catch(() => setHistory([]))
-  }, [])
+    setError(null)
+    void Promise.all([fetchScoreboard(), fetchDuelHistory()]).then(([e, h]) => { setEntries(e); setHistory(h) }).catch(e => setError(errorMessage(e)))
+  }, [attempt])
 
   return (
     <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
       <div className="mx-auto max-w-md">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-100">Scoreboard</h1>
+          <h1 className="text-xl font-bold text-slate-100">Learning together</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">Home</Link>
         </div>
         <p className="mt-1 text-sm text-slate-400">This week's XP decides the crown.</p>
 
-        {entries === null ? (
+        {error ? <ErrorNotice message={error} retry={() => setAttempt(v => v + 1)} /> : entries === null ? (
           <p className="mt-8 text-slate-400">Loading...</p>
         ) : entries.length < 2 ? (
           <p className="mt-8 text-sm text-slate-400">

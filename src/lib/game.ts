@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { queuePractice } from './writes'
 import { buildQueue } from './queue'
 import type { QueueItem } from './queue'
 import { NEW_CARD, isCorrect, review } from './srs'
@@ -20,15 +20,6 @@ export async function buildRound(userId: string, size: number = ROUND_SIZE): Pro
   return { items: queue.items.slice(0, size), pool: queue.pool }
 }
 
-// Supabase query builders are lazy: the request is only sent once the
-// builder is awaited. fire() executes a write without blocking the game
-// loop; a lost write costs one review, not the session.
-function fire(query: PromiseLike<{ error: { message: string } | null }>): void {
-  void Promise.resolve(query).then(({ error }) => {
-    if (error) console.error('HejHola write failed:', error.message)
-  })
-}
-
 // Record one answered word: update SRS state and log the review.
 // Returns the new SRS fields so callers can requeue the card if needed.
 export function submitAnswer(
@@ -39,24 +30,10 @@ export function submitAnswer(
   responseMs: number,
 ): SrsResult {
   const next = review(item.srs ?? { ...NEW_CARD }, grade)
-  fire(supabase.from('srs_state').upsert({
-    user_id: userId,
-    word_id: item.word.id,
-    ease: next.ease,
-    interval_days: next.interval_days,
-    reps: next.reps,
-    lapses: next.lapses,
-    due_at: next.due_at.toISOString(),
-    updated_at: new Date().toISOString(),
-  }))
-  fire(supabase.from('review_log').insert({
-    user_id: userId,
-    word_id: item.word.id,
-    game_type: gameType,
-    grade,
-    correct: isCorrect(grade),
-    response_ms: responseMs,
-  }))
+  const timestamp = new Date().toISOString()
+  const srs = { user_id: userId, word_id: item.word.id, ease: next.ease, interval_days: next.interval_days, reps: next.reps, lapses: next.lapses, due_at: next.due_at.toISOString(), updated_at: timestamp }
+  item.srs = srs
+  queuePractice(userId, 'review', { srs, log: { user_id: userId, word_id: item.word.id, game_type: gameType, grade, correct: isCorrect(grade), response_ms: responseMs, created_at: timestamp } })
   return next
 }
 
@@ -70,14 +47,15 @@ export function logAnswer(
   gameType: string,
   responseMs: number,
 ): void {
-  fire(supabase.from('review_log').insert({
+  queuePractice(userId, 'log', { log: {
     user_id: userId,
     word_id: wordId,
     game_type: gameType,
     grade: correct ? 'good' : 'again',
     correct,
     response_ms: responseMs,
-  }))
+    created_at: new Date().toISOString(),
+  } })
 }
 
 export function finishGame(
@@ -87,13 +65,14 @@ export function finishGame(
   xp: number,
   startedAtMs: number,
 ): void {
-  fire(supabase.from('game_sessions').insert({
+  queuePractice(userId, 'session', {
     user_id: userId,
     game_type: gameType,
     score,
     xp,
     duration_s: Math.round((Date.now() - startedAtMs) / 1000),
-  }))
+    played_at: new Date().toISOString(),
+  })
 }
 
 // Arcade games often need more words than are due. Queue items carry SRS
@@ -113,7 +92,7 @@ export function padItems(round: Round, filter: (w: Word) => boolean, count: numb
   const padded: ArcadeItem[] = shuffleArr(round.pool.filter((w) => filter(w) && !used.has(w.id)))
     .slice(0, Math.max(0, count - queueItems.length))
     .map((word) => ({ item: { word, srs: null }, srsEligible: false }))
-  return shuffleArr([...queueItems, ...padded])
+  return [...queueItems, ...padded]
 }
 
 // Distractors: same pack first, then anywhere in the pool.

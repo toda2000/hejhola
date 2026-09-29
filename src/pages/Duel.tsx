@@ -11,12 +11,15 @@ import { playCorrect, playWrong } from '../lib/sound'
 import { isAnswerCorrect } from '../lib/text'
 import { speak } from '../lib/tts'
 import type { Profile, SrsState, Word } from '../lib/types'
+import { ErrorNotice } from '../components/UI'
+import { errorMessage } from '../lib/data'
 import { useLangs } from '../games/common'
 
 const POINTS_PER_WORD = 10
 
 export default function Duel() {
   const { session } = useAuth()
+  const userId = session?.user.id
   const [duel, setDuel] = useState<DuelRow | null>(null)
   const [words, setWords] = useState<Word[]>([])
   const [srsByWord, setSrsByWord] = useState<Map<string, SrsState>>(new Map())
@@ -27,25 +30,26 @@ export default function Duel() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!session) return
+    if (!userId) return
+    setError(null)
     try {
       const d = await getOrCreateDuel()
       setDuel(d)
       const [w, r, p, srs] = await Promise.all([
         fetchDuelWords(d),
         fetchDuelResults(d.id),
-        supabase.from('profiles').select('*').then((res) => (res.data as Profile[]) ?? []),
-        supabase.from('srs_state').select('*').eq('user_id', session.user.id).in('word_id', d.word_ids)
-          .then((res) => (res.data as SrsState[]) ?? []),
+        supabase.from('profiles').select('*').then((res) => { if (res.error) throw res.error; return (res.data as Profile[]) ?? [] }),
+        supabase.from('srs_state').select('*').eq('user_id', userId).in('word_id', d.word_ids)
+          .then((res) => { if (res.error) throw res.error; return (res.data as SrsState[]) ?? [] }),
       ])
       setWords(w)
       setResults(r)
       setProfiles(p.filter((x) => x.target_language))
       setSrsByWord(new Map(srs.map((s) => [s.word_id, s])))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the duel')
+      setError(errorMessage(e, 'The duel could not be loaded. Please reconnect.'))
     }
-  }, [session])
+  }, [userId])
 
   useEffect(() => {
     void load()
@@ -56,7 +60,7 @@ export default function Duel() {
   if (error) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-950 px-6 text-center">
-        <p className="text-slate-300">{error}</p>
+        <ErrorNotice message={error} retry={load} />
         <Link to="/" className="mt-6 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200">Back home</Link>
       </div>
     )
@@ -201,6 +205,8 @@ function DuelSegment({
   const [picked, setPicked] = useState<string | null>(null)
   const [pickedLetters, setPickedLetters] = useState<number[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const sessionQueued = useRef(false)
   const startedAt = useRef(Date.now())
 
   const word = words[index]
@@ -246,11 +252,17 @@ function DuelSegment({
     setFeedback(null)
     if (index + 1 >= words.length) {
       setSubmitting(true)
-      finishGame(session.user.id, 'duel', correctCount, correctCount * 2 + (isLastSegment ? 5 : 0), startedAt.current)
-      void onDone(score)
+      void saveScore()
     } else {
       setIndex(index + 1)
     }
+  }
+
+  async function saveScore() {
+    if (!session) return
+    setSaveError(null); setSubmitting(true)
+    if (!sessionQueued.current) { finishGame(session.user.id, 'duel', correctCount, correctCount * 2 + (isLastSegment ? 5 : 0), startedAt.current); sessionQueued.current = true }
+    try { await onDone(score) } catch (e) { setSaveError(errorMessage(e, 'Your duel score has not synced. Keep this page open and retry.')) }
   }
 
   function submitTyped(e: FormEvent) {
@@ -271,13 +283,13 @@ function DuelSegment({
   if (submitting) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-950">
-        <p className="text-slate-400">Saving your score...</p>
+        {saveError ? <ErrorNotice message={saveError} retry={() => void saveScore()} /> : <p className="text-slate-400">Saving your score...</p>}
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-950 px-6 pb-8 pt-6">
+    <div className="exercise-stage flex flex-col">
       <div className="flex items-center justify-between text-sm text-slate-400">
         <span className="font-semibold text-rose-300">Duel</span>
         <span>{index + 1} / {words.length}</span>

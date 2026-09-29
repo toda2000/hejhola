@@ -1,96 +1,24 @@
 import { supabase } from './supabase'
+import { fetchAll } from './data'
+import { computeStats } from './stats-core'
+import type { SessionRow, UserStats } from './stats-core'
 import type { Pack, Profile } from './types'
-
-// A word counts as mastered once its review interval reaches a week,
-// roughly 3 correct reviews. (Was 21 days; softened 2026-07-03 because
-// tier unlocks took a month+ of play.)
+export * from './stats-core'
 export const MASTERED_INTERVAL_DAYS = 7
 
-interface SessionRow {
-  user_id?: string
-  xp: number
-  played_at: string
-}
-
-export interface UserStats {
-  totalXp: number
-  level: number
-  xpIntoLevel: number
-  xpForNextLevel: number
-  todayXp: number
-  weekXp: number
-  dailyGoal: number
-  streak: number
-}
-
-export function levelForXp(xp: number): number {
-  return Math.floor(Math.sqrt(xp / 100)) + 1
-}
-
-export function xpForLevel(level: number): number {
-  return (level - 1) * (level - 1) * 100
-}
-
-// Streak: consecutive days hitting the goal, ending today or yesterday.
-// One missed day is forgiven ("streak freeze") once the run behind it is
-// at least 7 days.
-export function computeStats(sessions: SessionRow[], dailyGoal: number): UserStats {
-  const totalXp = sessions.reduce((sum, s) => sum + s.xp, 0)
-  const level = levelForXp(totalXp)
-
-  const xpByDay = new Map<string, number>()
-  for (const s of sessions) {
-    const key = localDateKey(new Date(s.played_at))
-    xpByDay.set(key, (xpByDay.get(key) ?? 0) + s.xp)
-  }
-
-  const today = new Date()
-  const todayXp = xpByDay.get(localDateKey(today)) ?? 0
-
-  const weekStart = startOfIsoWeek(today)
-  const weekXp = sessions
-    .filter((s) => new Date(s.played_at) >= weekStart)
-    .reduce((sum, s) => sum + s.xp, 0)
-
-  let streak = 0
-  let freezeUsed = false
-  const cursor = new Date(today)
-  if (todayXp >= dailyGoal) streak = 1
-  cursor.setDate(cursor.getDate() - 1)
-  for (let i = 0; i < 366; i++) {
-    const dayXp = xpByDay.get(localDateKey(cursor)) ?? 0
-    if (dayXp >= dailyGoal) {
-      streak += 1
-    } else if (!freezeUsed && streak >= 7) {
-      freezeUsed = true
-    } else {
-      break
-    }
-    cursor.setDate(cursor.getDate() - 1)
-  }
-
-  return {
-    totalXp,
-    level,
-    xpIntoLevel: totalXp - xpForLevel(level),
-    xpForNextLevel: xpForLevel(level + 1) - xpForLevel(level),
-    todayXp,
-    weekXp,
-    dailyGoal,
-    streak,
-  }
-}
-
-export async function fetchUserStats(userId: string, dailyGoal: number): Promise<UserStats> {
-  const since = new Date()
-  since.setDate(since.getDate() - 366)
-  const { data, error } = await supabase
-    .from('game_sessions')
-    .select('xp, played_at')
-    .eq('user_id', userId)
-    .gte('played_at', since.toISOString())
-  if (error) throw error
-  return computeStats(data ?? [], dailyGoal)
+export async function fetchUserStats(
+  userId: string,
+  dailyGoal: number,
+): Promise<UserStats> {
+  const rows = await fetchAll<SessionRow>((from, to) =>
+    supabase
+      .from('game_sessions')
+      .select('xp, played_at')
+      .eq('user_id', userId)
+      .order('id')
+      .range(from, to),
+  )
+  return computeStats(rows, dailyGoal)
 }
 
 export interface ScoreboardEntry {
@@ -101,22 +29,38 @@ export interface ScoreboardEntry {
 
 // Both household members, side by side.
 export async function fetchScoreboard(): Promise<ScoreboardEntry[]> {
-  const since = new Date()
-  since.setDate(since.getDate() - 366)
   const [profilesRes, sessionsRes, masteredRes] = await Promise.all([
     supabase.from('profiles').select('*'),
-    supabase.from('game_sessions').select('user_id, xp, played_at').gte('played_at', since.toISOString()),
-    supabase.from('srs_state').select('user_id, word_id').gte('interval_days', MASTERED_INTERVAL_DAYS),
+    fetchAll<SessionRow>((from, to) =>
+      supabase
+        .from('game_sessions')
+        .select('user_id, xp, played_at')
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll<{ user_id: string; word_id: string }>((from, to) =>
+      supabase
+        .from('srs_state')
+        .select('user_id, word_id')
+        .gte('interval_days', MASTERED_INTERVAL_DAYS)
+        .order('user_id')
+        .order('word_id')
+        .range(from, to),
+    ),
   ])
+  if (profilesRes.error) throw profilesRes.error
   const profiles = (profilesRes.data as Profile[]) ?? []
-  const sessions = (sessionsRes.data as SessionRow[]) ?? []
-  const mastered = masteredRes.data ?? []
+  const sessions = sessionsRes
+  const mastered = masteredRes
 
   return profiles
     .filter((p) => p.target_language)
     .map((profile) => ({
       profile,
-      stats: computeStats(sessions.filter((s) => s.user_id === profile.id), profile.daily_goal),
+      stats: computeStats(
+        sessions.filter((s) => s.user_id === profile.id),
+        profile.daily_goal,
+      ),
       mastered: mastered.filter((m) => m.user_id === profile.id).length,
     }))
     .sort((a, b) => b.stats.weekXp - a.stats.weekXp)
@@ -129,12 +73,16 @@ export interface TierMastery {
 
 // Mastery progress per shared tier, purely informational: packs are never
 // locked (decided 2026-07-03), the tiers just group by difficulty.
-export async function fetchTierMastery(userId: string, packs: Pack[]): Promise<Map<number, TierMastery>> {
-  const { data: srs } = await supabase
+export async function fetchTierMastery(
+  userId: string,
+  packs: Pack[],
+): Promise<Map<number, TierMastery>> {
+  const { data: srs, error: srsError } = await supabase
     .from('srs_state')
     .select('word_id, interval_days')
     .eq('user_id', userId)
     .gte('interval_days', MASTERED_INTERVAL_DAYS)
+  if (srsError) throw srsError
   const masteredWordIds = new Set((srs ?? []).map((r) => r.word_id))
 
   const shared = packs.filter((p) => !p.owner_id)
@@ -143,21 +91,16 @@ export async function fetchTierMastery(userId: string, packs: Pack[]): Promise<M
 
   for (const level of levels) {
     const packIds = shared.filter((p) => p.level === level).map((p) => p.id)
-    const { data: words } = await supabase.from('words').select('id').in('pack_id', packIds)
+    const { data: words, error: wordsError } = await supabase
+      .from('words')
+      .select('id')
+      .in('pack_id', packIds)
+    if (wordsError) throw wordsError
     const total = (words ?? []).length
-    const mastered = (words ?? []).filter((w) => masteredWordIds.has(w.id)).length
+    const mastered = (words ?? []).filter((w) =>
+      masteredWordIds.has(w.id),
+    ).length
     result.set(level, { mastered, total })
   }
   return result
-}
-
-function localDateKey(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-}
-
-export function startOfIsoWeek(d: Date): Date {
-  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const day = (out.getDay() + 6) % 7 // Monday = 0
-  out.setDate(out.getDate() - day)
-  return out
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { pickDistractors, shuffleArr } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import { speak } from '../lib/tts'
-import { EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
+import { GameErrorScreen, EmptyScreen, GameChrome, ResultScreen, useGameRound } from './common'
 import { CenterScreen } from './common'
 
 export default function MultipleChoice() {
@@ -30,6 +30,7 @@ export default function MultipleChoice() {
   }, [game.item])
 
   if (game.phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
+  if (game.error) return <GameErrorScreen message={game.error} retry={game.retry} />
   if (game.phase === 'empty') return <EmptyScreen />
   if (game.phase === 'done') return <ResultScreen stats={game.stats} />
   if (!game.item || !question) return null

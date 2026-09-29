@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isSentenceCorrect } from '../lib/text'
 import { useAuth } from '../auth/AuthProvider'
 import { SENTENCES } from '../content/sentences'
 import type { SentenceItem } from '../content/sentences'
@@ -92,9 +93,8 @@ export default function SentenceBuilder() {
     const next = [...placed, trayPos]
     setPlaced(next)
     if (next.length === item.chunks.length) {
-      const attempt = next.map((p) => item.chunks[order[p]]).join(' ')
-      const accepted = [correctSentence, ...(item.alsoCorrect ?? []).map((alt) => alt.join(' '))]
-      resolve(accepted.includes(attempt))
+      const attempt = next.map((p) => item.chunks[order[p]])
+      resolve(isSentenceCorrect(attempt, item.chunks, item.alsoCorrect))
     }
   }
 

@@ -12,16 +12,10 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null)
 
   async function handleSave() {
-    if (!session || !target || !name.trim()) return
+    if (busy || !session || !target || !name.trim()) return
     setBusy(true)
     setError(null)
     try {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ display_name: name.trim(), target_language: target })
-        .eq('id', session.user.id)
-      if (profileError) throw profileError
-
       // Activate all shared Level 1 packs so the queue has content on day one.
       const { data: packs, error: packsError } = await supabase
         .from('packs')
@@ -34,6 +28,12 @@ export default function Onboarding() {
         const { error: stateError } = await supabase.from('user_pack_state').upsert(rows)
         if (stateError) throw stateError
       }
+
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ display_name: name.trim(), target_language: target })
+        .eq('id', session.user.id)
+      if (profileError) throw profileError
 
       await refreshProfile()
     } catch (e) {
@@ -49,9 +49,9 @@ export default function Onboarding() {
         <h1 className="text-2xl font-bold text-slate-100">Welcome to HejHola</h1>
         <p className="mt-1 text-sm text-slate-400">Two quick things before you start.</p>
 
-        <label className="mt-8 block text-sm font-medium text-slate-300">Your name</label>
+        <label htmlFor="onboarding-name" className="mt-8 block text-sm font-medium text-slate-300">Your name</label>
         <input
-          value={name}
+          id="onboarding-name" value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Name"
           className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 placeholder-slate-500 outline-none focus:border-amber-400"

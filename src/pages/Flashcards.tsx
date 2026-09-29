@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { ResultScreen } from '../games/common'
+import { GameErrorScreen, ResultScreen } from '../games/common'
 import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
 import { supabase } from '../lib/supabase'
@@ -14,14 +14,17 @@ import type { Grade } from '../lib/types'
 type Phase = 'loading' | 'empty' | 'playing' | 'done'
 
 const GRADE_BUTTONS: { grade: Grade; label: string; className: string }[] = [
-  { grade: 'again', label: 'Again', className: 'bg-rose-500/15 text-rose-300 border-rose-500/40' },
-  { grade: 'hard', label: 'Hard', className: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
-  { grade: 'good', label: 'Good', className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
-  { grade: 'easy', label: 'Easy', className: 'bg-sky-500/15 text-sky-300 border-sky-500/40' },
+  { grade: 'again', label: 'Again', className: 'bg-rose-100 text-rose-800 border-rose-200' },
+  { grade: 'hard', label: 'Hard', className: 'bg-orange-100 text-orange-800 border-orange-200' },
+  { grade: 'good', label: 'Good', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  { grade: 'easy', label: 'Easy', className: 'bg-sky-100 text-sky-800 border-sky-200' },
 ]
 
 export default function Flashcards() {
   const { session, profile } = useAuth()
+  const userId = session?.user.id
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [phase, setPhase] = useState<Phase>('loading')
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [index, setIndex] = useState(0)
@@ -33,15 +36,16 @@ export default function Flashcards() {
   const finished = useRef(false)
 
   useEffect(() => {
-    if (!session) return
-    buildQueue(session.user.id)
+    if (!userId) return
+    setError(null); setPhase('loading')
+    buildQueue(userId)
       .then(async (q) => {
         setQueue(q.items)
         if (q.items.length === 0) {
           const { data } = await supabase
             .from('srs_state')
             .select('due_at')
-            .eq('user_id', session.user.id)
+            .eq('user_id', userId)
             .order('due_at')
             .limit(1)
           setNextDue(data?.[0]?.due_at ?? null)
@@ -52,8 +56,8 @@ export default function Flashcards() {
         startedAt.current = Date.now()
         cardShownAt.current = Date.now()
       })
-      .catch(() => setPhase('empty'))
-  }, [session])
+      .catch(() => { setError('Your cards could not be loaded. Please check your connection.'); setPhase('empty') })
+  }, [userId, attempt])
 
   // Speak the target word as it comes into view: recognition cards show it on
   // the front, so speak on show; production cards hide it until the answer is
@@ -123,6 +127,7 @@ export default function Flashcards() {
     return <Screen><p className="text-slate-400">Loading cards...</p></Screen>
   }
 
+  if (error) return <GameErrorScreen message={error} retry={() => setAttempt(v => v + 1)} />
   if (phase === 'empty') {
     return (
       <Screen>
@@ -152,7 +157,7 @@ export default function Flashcards() {
   const back = produce ? item.word[target] : item.word[native]
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-950 px-6 pb-8 pt-6">
+    <div className="exercise-stage flex flex-col">
       <div className="flex items-center justify-between text-sm text-slate-400">
         <Link to="/" className="rounded-lg px-2 py-1 hover:text-slate-200">Quit</Link>
         <span>
@@ -168,6 +173,7 @@ export default function Flashcards() {
       </div>
 
       <div
+        role="button" tabIndex={0} aria-label="Reveal the translation" onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRevealed(true) } }}
         onClick={() => setRevealed(true)}
         className="mt-6 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 px-6 text-center"
       >
@@ -178,7 +184,7 @@ export default function Flashcards() {
             <button
               onClick={(e) => {
                 e.stopPropagation()
-                speak(item.word[target], target)
+                speak(item.word[target], target, 0.9, true)
               }}
               className="mt-5 flex h-12 w-12 items-center justify-center rounded-full border border-slate-700 bg-slate-800 transition active:scale-90"
               aria-label="Hear the word"

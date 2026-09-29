@@ -51,7 +51,7 @@ export default function Scramble() {
       })
       .catch(() => setPhase('empty'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session])
+  }, [session?.user.id])
 
   const current = items[index]
   const word = current ? current.item.word[target].toLowerCase() : ''

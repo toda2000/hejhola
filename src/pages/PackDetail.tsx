@@ -4,251 +4,443 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchStarredIds, setStarred } from '../lib/focus'
+import { outbox, flushPractice } from '../lib/writes'
+import { errorMessage, fetchAll } from '../lib/data'
+import { ErrorNotice, Loading } from '../components/UI'
 import type { Pack, Word } from '../lib/types'
 
 export default function PackDetail() {
-  const { id } = useParams()
-  const { session } = useAuth()
-  const navigate = useNavigate()
-  const [pack, setPack] = useState<Pack | null>(null)
-  const [words, setWords] = useState<Word[]>([])
-  const [sv, setSv] = useState('')
-  const [es, setEs] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [stars, setStars] = useState<Set<string>>(new Set())
-  const [importing, setImporting] = useState(false)
-  const [importText, setImportText] = useState('')
-  const [importResult, setImportResult] = useState<string | null>(null)
-
+  const { id } = useParams(),
+    { session } = useAuth(),
+    navigate = useNavigate()
+  const userId = session?.user.id
+  const [pack, setPack] = useState<Pack | null>(null),
+    [words, setWords] = useState<Word[]>([])
+  const [stars, setStars] = useState<Set<string>>(new Set()),
+    [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null),
+    [busy, setBusy] = useState(false)
+  const [sv, setSv] = useState(''),
+    [es, setEs] = useState(''),
+    [importText, setImportText] = useState('')
+  const [importing, setImporting] = useState(false),
+    [notice, setNotice] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Word | null>(null)
   const load = useCallback(async () => {
-    if (!id || !session) return
-    const [packRes, wordsRes, starIds] = await Promise.all([
-      supabase.from('packs').select('*').eq('id', id).single(),
-      supabase.from('words').select('*').eq('pack_id', id).order('created_at'),
-      fetchStarredIds(session.user.id),
-    ])
-    setPack((packRes.data as Pack) ?? null)
-    setWords((wordsRes.data as Word[]) ?? [])
-    setStars(starIds)
-  }, [id, session])
-
+    if (!id || !userId) return
+    setLoading(true)
+    setError(null)
+    try {
+      const [p, w, s] = await Promise.all([
+        supabase.from('packs').select('*').eq('id', id).maybeSingle(),
+        fetchAll<Word>((from, to) =>
+          supabase
+            .from('words')
+            .select('*')
+            .eq('pack_id', id)
+            .order('created_at')
+            .order('id')
+            .range(from, to),
+        ),
+        fetchStarredIds(userId),
+      ])
+      if (p.error) throw p.error
+      setPack(p.data as Pack | null)
+      setWords(w)
+      setStars(s)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setLoading(false)
+    }
+  }, [id, userId])
   useEffect(() => {
     void load()
   }, [load])
-
-  async function addWord(e: FormEvent) {
+  async function mutation(action: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await action()
+    } catch (e) {
+      setError(
+        errorMessage(
+          e,
+          'This change could not be saved. Reconnect and try again.',
+        ),
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function add(e: FormEvent) {
     e.preventDefault()
     if (!id || !sv.trim() || !es.trim()) return
-    setError(null)
-    const { error: insertError } = await supabase
-      .from('words')
-      .insert({ pack_id: id, sv: sv.trim(), es: es.trim() })
-    if (insertError) {
-      setError(insertError.code === '23505' ? 'That word pair is already in this pack.' : insertError.message)
+    await mutation(async () => {
+      const result = await supabase
+        .from('words')
+        .insert({ pack_id: id, sv: sv.trim(), es: es.trim() })
+      if (result.error)
+        throw result.error.code === '23505'
+          ? new Error('This pair is already in your collection.')
+          : result.error
+      setSv('')
+      setEs('')
+      await load()
+      setNotice('Word added.')
+    })
+  }
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault()
+    if (!editing || !editing.sv.trim() || !editing.es.trim()) return
+    await mutation(async () => {
+      const result = await supabase
+        .from('words')
+        .update({
+          sv: editing.sv.trim(),
+          es: editing.es.trim(),
+          sv_example: editing.sv_example?.trim() || null,
+          es_example: editing.es_example?.trim() || null,
+          sv_article: editing.sv_article,
+        })
+        .eq('id', editing.id)
+        .select('id')
+        .single()
+      if (result.error) throw result.error
+      setEditing(null)
+      await load()
+      setNotice('Word updated. Your review history is preserved.')
+    })
+  }
+  async function remove(word: Word) {
+    if (
+      !confirm(
+        `Remove “${word.sv} / ${word.es}”? This also removes its review history.`,
+      )
+    )
       return
-    }
-    setSv('')
-    setEs('')
-    await load()
+    await mutation(async () => {
+      await flushPractice()
+      if (
+        userId &&
+        outbox
+          .pending(userId)
+          .some(
+            (event) =>
+              event.kind !== 'session' &&
+              (event.payload.log as Record<string, unknown>)?.word_id ===
+                word.id,
+          )
+      )
+        throw new Error('Sync your queued practice before removing this word.')
+      const result = await supabase
+        .from('words')
+        .delete()
+        .eq('id', word.id)
+        .select('id')
+      if (result.error) throw result.error
+      if (!result.data?.length)
+        throw new Error(
+          'This word could not be removed. You may not have permission.',
+        )
+      setWords((rows) => rows.filter((w) => w.id !== word.id))
+      setNotice('Word removed.')
+    })
   }
-
-  async function deleteWord(wordId: string) {
-    await supabase.from('words').delete().eq('id', wordId)
-    setWords((w) => w.filter((x) => x.id !== wordId))
+  async function star(wordId: string) {
+    if (!userId) return
+    await mutation(async () => {
+      const on = !stars.has(wordId)
+      await setStarred(userId, wordId, on)
+      setStars((old) => {
+        const next = new Set(old)
+        if (on) next.add(wordId)
+        else next.delete(wordId)
+        return next
+      })
+    })
   }
-
-  async function toggleStar(wordId: string) {
-    if (!session) return
-    const on = !stars.has(wordId)
-    const next = new Set(stars)
-    if (on) next.add(wordId)
-    else next.delete(wordId)
-    setStars(next)
-    await setStarred(session.user.id, wordId, on)
-  }
-
-  // Accepts "swedish - spanish", one pair per line. Also splits on tab,
-  // semicolon, or comma.
   async function runImport() {
     if (!id) return
-    const rows: { pack_id: string; sv: string; es: string }[] = []
-    let skipped = 0
-    for (const raw of importText.split('\n')) {
-      const line = raw.trim()
-      if (!line) continue
-      const parts = line.split(/\t| - |;|,/)
-      if (parts.length < 2 || !parts[0].trim() || !parts[1].trim()) {
-        skipped++
-        continue
+    await mutation(async () => {
+      const seen = new Set(words.map((w) => `${w.sv}\u0000${w.es}`)),
+        rows: { pack_id: string; sv: string; es: string }[] = []
+      let duplicates = 0,
+        skipped = 0
+      for (const line of importText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)) {
+        const parts = line.split(/\t| - |;/)
+        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+          skipped++
+          continue
+        }
+        const sv = parts[0].trim(),
+          es = parts[1].trim(),
+          key = `${sv}\u0000${es}`
+        if (seen.has(key)) {
+          duplicates++
+          continue
+        }
+        seen.add(key)
+        rows.push({ pack_id: id, sv, es })
       }
-      rows.push({ pack_id: id, sv: parts[0].trim(), es: parts[1].trim() })
-    }
-    if (rows.length === 0) {
-      setImportResult('Nothing to import. Use one "swedish - spanish" pair per line.')
-      return
-    }
-    const { error: importError } = await supabase
-      .from('words')
-      .upsert(rows, { onConflict: 'pack_id,sv,es', ignoreDuplicates: true })
-    if (importError) {
-      setImportResult(importError.message)
-      return
-    }
-    setImportResult(`Imported ${rows.length} words${skipped > 0 ? `, skipped ${skipped} lines` : ''}.`)
-    setImportText('')
-    await load()
+      let added = 0
+      if (rows.length) {
+        const result = await supabase
+          .from('words')
+          .upsert(rows, { onConflict: 'pack_id,sv,es', ignoreDuplicates: true })
+          .select('id')
+        if (result.error) throw result.error
+        added = result.data?.length ?? 0
+      }
+      await load()
+      setImportText('')
+      setNotice(
+        `${added} added · ${duplicates + rows.length - added} duplicates · ${skipped} invalid lines.`,
+      )
+    })
   }
-
-  async function promote() {
-    if (!pack) return
-    await supabase.from('packs').update({ owner_id: null }).eq('id', pack.id)
-    await load()
-  }
-
-  async function deletePack() {
-    if (!pack || !confirm(`Delete "${pack.name}" and its ${words.length} words?`)) return
-    await supabase.from('packs').delete().eq('id', pack.id)
-    navigate('/packs')
-  }
-
-  if (!pack) {
+  if (loading) return <Loading text="Opening your collection." />
+  if (!pack)
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-950">
-        <p className="text-slate-500">Loading...</p>
-      </div>
+      <ErrorNotice
+        message={
+          error ??
+          'This collection does not exist, or you do not have access to it.'
+        }
+        retry={load}
+      />
     )
-  }
-
-  const isOwner = session && pack.owner_id === session.user.id
-
+  const owner = pack.owner_id === userId
   return (
-    <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
-      <div className="mx-auto max-w-md">
-        <div className="flex items-center justify-between">
-          <Link to="/packs" className="text-sm text-slate-400 hover:text-slate-200">Back</Link>
-          {isOwner && (
-            <div className="flex gap-3 text-sm">
-              <button onClick={() => void promote()} className="text-amber-400 hover:text-amber-300">
-                Make shared
-              </button>
-              <button onClick={() => void deletePack()} className="text-rose-400 hover:text-rose-300">
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
-
-        <h1 className="mt-4 text-xl font-bold text-slate-100">{pack.name}</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          {words.length} words · {pack.owner_id ? 'personal' : 'shared'}
+    <div className="narrow-page collection-page">
+      <div className="page-intro">
+        <Link to="/packs" className="text-link">
+          ← All collections
+        </Link>
+        <h1>{pack.name}</h1>
+        <p>
+          {words.length} words ·{' '}
+          {owner ? 'Your personal collection' : 'Shared collection'} · Star a
+          word to practise it in Focus.
         </p>
-
-        <form onSubmit={addWord} className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-sm font-semibold text-slate-300">Add a word</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+      </div>
+      {error && <ErrorNotice message={error} />}
+      {notice && (
+        <p className="save-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <form onSubmit={add} className="settings-panel">
+        <h2>Add to the collection</h2>
+        <div className="word-edit-row">
+          <label>
+            Swedish
             <input
+              aria-label="Swedish word"
               value={sv}
               onChange={(e) => setSv(e.target.value)}
-              placeholder="Swedish"
               autoCapitalize="none"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 placeholder-slate-500 outline-none focus:border-amber-400"
+              required
             />
+          </label>
+          <label>
+            Spanish
             <input
+              aria-label="Spanish word"
               value={es}
               onChange={(e) => setEs(e.target.value)}
-              placeholder="Spanish"
               autoCapitalize="none"
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 placeholder-slate-500 outline-none focus:border-amber-400"
+              required
             />
-          </div>
-          {error && <p className="mt-2 text-sm text-rose-400">{error}</p>}
+          </label>
+        </div>
+        <button
+          className="button primary"
+          disabled={busy || !sv.trim() || !es.trim()}
+        >
+          {busy ? 'Saving…' : 'Add word'}
+        </button>
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => setImporting(!importing)}
+          aria-expanded={importing}
+        >
+          Import a list
+        </button>
+      </form>
+      {importing && (
+        <div className="settings-panel">
+          <h2>A few words at once</h2>
+          <p>
+            One Swedish - Spanish pair per line. Tabs and semicolons also work.
+            Existing pairs are skipped.
+          </p>
+          <label htmlFor="import-list">Your word list</label>
+          <textarea
+            id="import-list"
+            rows={5}
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+            placeholder={'hund - el perro\nkatt - el gato'}
+          />
           <button
-            type="submit"
-            disabled={!sv.trim() || !es.trim()}
-            className="mt-3 w-full rounded-xl bg-amber-400 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className="button primary"
+            onClick={() => void runImport()}
+            disabled={busy || !importText.trim()}
           >
-            Add
+            Import words
           </button>
-        </form>
-
-        {importing ? (
-          <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
-            <p className="text-sm font-semibold text-slate-300">Import a list</p>
-            <p className="mt-1 text-xs text-slate-500">One pair per line: swedish - spanish</p>
-            <textarea
-              value={importText}
-              onChange={(e) => setImportText(e.target.value)}
-              rows={6}
-              placeholder={'hund - el perro\nkatt - el gato'}
-              className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none focus:border-amber-400"
-            />
-            {importResult && <p className="mt-2 text-sm text-slate-400">{importResult}</p>}
-            <div className="mt-2 flex gap-2">
-              <button
-                onClick={() => void runImport()}
-                disabled={!importText.trim()}
-                className="flex-1 rounded-xl bg-amber-400 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-40"
-              >
-                Import
-              </button>
-              <button
-                onClick={() => {
-                  setImporting(false)
-                  setImportResult(null)
-                }}
-                className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-300"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => setImporting(true)}
-            className="mt-3 w-full rounded-2xl border border-dashed border-slate-700 py-2.5 text-sm font-semibold text-slate-400 transition hover:border-slate-500 hover:text-slate-200"
-          >
-            Import a list
-          </button>
-        )}
-
-        <div className="mt-6 space-y-2">
-          {words.map((word) => (
-            <div
-              key={word.id}
-              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-4 py-3"
+        </div>
+      )}
+      <div className="word-list">
+        {words.map((w) =>
+          editing?.id === w.id ? (
+            <form
+              key={w.id}
+              onSubmit={saveEdit}
+              className="settings-panel word-editor"
             >
-              <div>
-                <p className="text-slate-200">
-                  {word.sv} <span className="text-slate-500">·</span>{' '}
-                  <span className="text-slate-300">{word.es}</span>
-                </p>
+              <h2>Edit word</h2>
+              <div className="word-edit-row">
+                {(['sv', 'es'] as const).map((lang) => (
+                  <label key={lang}>
+                    {lang === 'sv' ? 'Swedish' : 'Spanish'}
+                    <input
+                      value={editing[lang]}
+                      onChange={(e) =>
+                        setEditing({ ...editing, [lang]: e.target.value })
+                      }
+                      required
+                    />
+                  </label>
+                ))}
               </div>
-              <div className="ml-3 flex items-center gap-3">
-                <button
-                  onClick={() => void toggleStar(word.id)}
-                  aria-label={stars.has(word.id) ? 'Unstar word' : 'Star word'}
-                  className="transition active:scale-90"
+              <div className="word-edit-row">
+                {(['sv_example', 'es_example'] as const).map((field) => (
+                  <label key={field}>
+                    {field === 'sv_example'
+                      ? 'Swedish example'
+                      : 'Spanish example'}
+                    <input
+                      value={editing[field] ?? ''}
+                      onChange={(e) =>
+                        setEditing({ ...editing, [field]: e.target.value })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <label>
+                Swedish article
+                <select
+                  value={editing.sv_article ?? ''}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      sv_article: (e.target.value ||
+                        null) as Word['sv_article'],
+                    })
+                  }
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className={`h-5 w-5 ${stars.has(word.id) ? 'fill-amber-400' : 'fill-none stroke-slate-600'}`}
-                    strokeWidth="1.8"
-                  >
-                    <path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z" />
-                  </svg>
+                  <option value="">Not applicable</option>
+                  <option value="en">en</option>
+                  <option value="ett">ett</option>
+                </select>
+              </label>
+              <button className="button primary" disabled={busy}>
+                Save word
+              </button>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => setEditing(null)}
+              >
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <div className="word-list-row" key={w.id}>
+              <div>
+                <strong lang="sv">{w.sv}</strong>
+                <span lang="es">{w.es}</span>
+                {w.sv_example && <small lang="sv">{w.sv_example}</small>}
+                {w.es_example && <small lang="es">{w.es_example}</small>}
+              </div>
+              <div className="word-actions">
+                <button
+                  onClick={() => void star(w.id)}
+                  disabled={busy}
+                  className={stars.has(w.id) ? 'starred' : ''}
+                  aria-label={`${stars.has(w.id) ? 'Unstar' : 'Star'} ${w.sv}`}
+                  aria-pressed={stars.has(w.id)}
+                >
+                  ☆
                 </button>
-                <button
-                  onClick={() => void deleteWord(word.id)}
-                  className="text-xs text-slate-600 hover:text-rose-400"
-                >
+                <button onClick={() => setEditing({ ...w })} disabled={busy}>
+                  Edit
+                </button>
+                <button onClick={() => void remove(w)} disabled={busy}>
                   Remove
                 </button>
               </div>
             </div>
-          ))}
-          {words.length === 0 && <p className="text-sm text-slate-500">No words yet. Add the first one above.</p>}
-        </div>
+          ),
+        )}
+        {!words.length && (
+          <p className="empty-collection">
+            A blank page. Add your first word above.
+          </p>
+        )}
       </div>
+      {owner && (
+        <div className="collection-owner">
+          <button
+            className="text-link"
+            disabled={busy}
+            onClick={() => {
+              if (confirm('Share this collection with your learning partner?'))
+                void mutation(async () => {
+                  const r = await supabase
+                    .from('packs')
+                    .update({ owner_id: null })
+                    .eq('id', pack.id)
+                    .select('id')
+                    .single()
+                  if (r.error) throw r.error
+                  await load()
+                })
+            }}
+          >
+            Share with your partner
+          </button>
+          <button
+            className="text-link"
+            disabled={busy}
+            onClick={() => {
+              if (confirm(`Delete “${pack.name}” and all its words?`))
+                void mutation(async () => {
+                  const r = await supabase
+                    .from('packs')
+                    .delete()
+                    .eq('id', pack.id)
+                    .select('id')
+                  if (r.error) throw r.error
+                  if (!r.data?.length)
+                    throw new Error('The collection could not be deleted.')
+                  navigate('/packs')
+                })
+            }}
+          >
+            Delete collection
+          </button>
+        </div>
+      )}
     </div>
   )
 }

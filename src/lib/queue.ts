@@ -1,3 +1,4 @@
+import { pendingSrs } from './writes'
 import { supabase } from './supabase'
 import type { SrsState, Word } from './types'
 
@@ -40,7 +41,8 @@ export async function buildQueue(userId: string, newLimit: number = DEFAULT_NEW_
     .eq('user_id', userId)
   if (srsError) throw srsError
 
-  const srsByWord = new Map((srsRows ?? []).map((s) => [s.word_id, s as SrsState]))
+  const pending = pendingSrs(userId)
+  const srsByWord = new Map([...(srsRows ?? []), ...pending].map((s) => [s.word_id, s as SrsState]))
   const now = new Date()
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
 
@@ -62,7 +64,8 @@ export async function buildQueue(userId: string, newLimit: number = DEFAULT_NEW_
     }
   }
 
-  const newBudget = Math.max(0, newLimit - (introducedToday ?? 0))
+  const pendingNew = new Set(pending.filter((row) => !(srsRows ?? []).some((saved) => saved.word_id === row.word_id)).map((row) => row.word_id)).size
+  const newBudget = Math.max(0, newLimit - (introducedToday ?? 0) - pendingNew)
   const newItems = shuffle(fresh).slice(0, newBudget)
   const items = [...shuffle(due), ...newItems]
   return { items, dueCount: due.length, newCount: newItems.length, pool: (words ?? []) as Word[] }

@@ -4,14 +4,17 @@ import { buildRound, finishGame, logAnswer, padItems, pickDistractors, shuffleAr
 import type { ArcadeItem } from '../lib/game'
 import { playCorrect, playWrong } from '../lib/sound'
 import type { Word } from '../lib/types'
-import { CenterScreen, EmptyScreen, ResultScreen, useLangs } from './common'
+import { GameErrorScreen, CenterScreen, EmptyScreen, ResultScreen, useLangs } from './common'
 import { Link } from 'react-router-dom'
 
 const SECONDS = 60
 
 export default function Blitz() {
   const { session } = useAuth()
+  const userId = session?.user.id
   const { target, native } = useLangs()
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [phase, setPhase] = useState<'loading' | 'empty' | 'playing' | 'done'>('loading')
   const [items, setItems] = useState<ArcadeItem[]>([])
   const [pool, setPool] = useState<Word[]>([])
@@ -25,8 +28,9 @@ export default function Blitz() {
   const finished = useRef(false)
 
   useEffect(() => {
-    if (!session) return
-    buildRound(session.user.id, 999)
+    if (!userId) return
+    setError(null); setPhase('loading')
+    buildRound(userId, 999)
       .then((round) => {
         // Big pile: due/new words carry SRS weight, the rest of the pool
         // pads the round so 60 seconds never runs out of questions.
@@ -40,8 +44,8 @@ export default function Blitz() {
         startedAt.current = Date.now()
         setPhase('playing')
       })
-      .catch(() => setPhase('empty'))
-  }, [session])
+      .catch(() => { setError('Your words could not be loaded. Please reconnect.'); setPhase('empty') })
+  }, [userId, attempt])
 
   useEffect(() => {
     if (phase !== 'playing') return
@@ -61,7 +65,7 @@ export default function Blitz() {
   }, [timeLeft, phase])
 
   const current = items[index % Math.max(1, items.length)]
-  const produce = useMemo(() => Math.random() < 0.5, [index])
+  const produce = index % 2 === 1
   const options = useMemo(() => {
     if (!current) return []
     return shuffleArr([current.item.word, ...pickDistractors(pool, current.item.word, 3)])
@@ -69,6 +73,7 @@ export default function Blitz() {
   }, [current])
 
   if (phase === 'loading') return <CenterScreen><p className="text-slate-400">Loading...</p></CenterScreen>
+  if (error) return <GameErrorScreen message={error} retry={() => setAttempt(v => v + 1)} />
   if (phase === 'empty') return <EmptyScreen message="Not enough words for a blitz. Activate more packs." />
   if (phase === 'done') return <ResultScreen stats={{ answered: stats.answered, correct: stats.correct, xp: stats.xp }} />
   if (!current) return null

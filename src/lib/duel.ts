@@ -37,11 +37,13 @@ function dayKey(d: Date = new Date()): string {
 export async function getOrCreateDuel(): Promise<Duel> {
   const week = dayKey()
   const existing = await supabase.from('duels').select('*').eq('week', week).maybeSingle()
+  if (existing.error) throw existing.error
   if (existing.data) return existing.data as Duel
 
   // Draw 20 words from shared packs. Scramble segment needs single words,
   // so put space-free words there; the draw guarantees it below.
-  const { data: packs } = await supabase.from('packs').select('id').is('owner_id', null)
+  const { data: packs, error: packsError } = await supabase.from('packs').select('id').is('owner_id', null)
+  if (packsError) throw packsError
   const packIds = (packs ?? []).map((p) => p.id)
   const { data: words, error: wordsError } = await supabase
     .from('words')
@@ -98,6 +100,8 @@ export async function fetchDuelHistory(): Promise<DuelHistoryEntry[]> {
     supabase.from('duels').select('id, week').order('week', { ascending: false }),
     supabase.from('duel_results').select('*'),
   ])
+  if (duelsRes.error) throw duelsRes.error
+  if (resultsRes.error) throw resultsRes.error
   const results = (resultsRes.data as DuelResult[]) ?? []
   return ((duelsRes.data ?? []) as { id: number; week: string }[]).map((duel) => {
     const rows = results.filter((r) => r.duel_id === duel.id)
