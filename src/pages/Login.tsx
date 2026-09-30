@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase, configured } from '../lib/supabase'
-import { Brand, Icon, WordPostcard } from '../components/UI'
+import { Brand, Icon } from '../components/UI'
 export default function Login() {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
@@ -34,37 +34,67 @@ export default function Login() {
       setBusy(false)
     }
   }
+
   return (
     <div className="login-page">
-      <section className="login-story">
+      <header className="login-header">
         <Brand />
-        <div className="login-story-copy">
-          <span className="eyebrow">SWEDISH & SPANISH, TOGETHER</span>
+        <span>Swedish ↔ Spanish</span>
+      </header>
+      <div className="login-grid">
+        <section className="login-intro">
+          <p className="page-kicker">TWO LANGUAGES. EVERYDAY PRACTICE.</p>
           <h1>
-            A language.
-            <br />A connection.
+            Hej.
             <br />
-            <em>A little closer.</em>
+            <span lang="es">Hola.</span>
           </h1>
           <p>
-            For the words you want to share.
-            <br />
-            And the everyday moments between them.
+            Learn the words you use. Practise listening, writing and everyday
+            conversations in Swedish or Spanish.
           </p>
-        </div>
-        <WordPostcard />
-        <span className="login-story-footer">
-          MADE FOR TWO · OPEN TO DISCOVERY
-        </span>
-      </section>
-      <section className="login-form-side">
-        <div className="mobile-login-brand">
-          <Brand />
-        </div>
-        <div className="login-form-wrap">
-          <span className="eyebrow">YOUR LANGUAGE STUDIO</span>
-          <h2>Good to have you here.</h2>
-          <p>Pick up where your last little practice left off.</p>
+          <div className="language-notebook">
+            <div className="notebook-header">
+              <span>
+                <span className="flag flag-sv" />
+                Swedish
+              </span>
+              <span>
+                <span className="flag flag-es" />
+                Spanish
+              </span>
+            </div>
+            {[
+              ['hej', 'hola'],
+              ['tack', 'gracias'],
+              ['vi ses', 'nos vemos'],
+            ].map(([sv, es]) => (
+              <div className="notebook-row" key={sv}>
+                <span lang="sv">{sv}</span>
+                <span lang="es">{es}</span>
+              </div>
+            ))}
+          </div>
+          <div className="login-demo-links">
+            <span>No account? Try a sample session.</span>
+            <div>
+              <a href="/?demo=es">
+                Practise Spanish
+                <Icon name="arrow" size={16} />
+              </a>
+              <a href="/?demo=sv">
+                Practise Swedish
+                <Icon name="arrow" size={16} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="login-form-wrap">
+          <span className="login-symbol">
+            <Icon name="practice" size={26} />
+          </span>
+          <h2>Welcome back</h2>
+          <p>Sign in to your saved words and progress.</p>
           <form onSubmit={submit}>
             <label htmlFor="email">Email address</label>
             <input
@@ -92,29 +122,22 @@ export default function Login() {
               </p>
             )}
             <button className="button primary" disabled={busy}>
-              {busy ? 'Signing in…' : 'Back to my desk'}
-              <Icon name="arrow" />
+              {busy ? 'Signing in…' : 'Sign in'}
+              <Icon name="arrow" size={18} />
             </button>
           </form>
-          <div className="demo-invitation">
-            <span>JUST LOOKING AROUND?</span>
-            <p>
-              Try the exercises with a fictional profile. No account needed.
-            </p>
-            <a className="button secondary" href="/?demo=es">
-              Explore the app
-              <Icon name="arrow" />
-            </a>
-          </div>
           <p className="login-note">
-            HejHola is a personal language studio for two. Household accounts
-            are set up privately.
+            HejHola is a personal app. Household accounts are created privately.
           </p>
-        </div>
-        <footer>
-          Svenska <span>↔</span> Español
-        </footer>
-      </section>
+          <a className="login-mobile-demo" href="/?demo=es">
+            Try the demo instead
+            <Icon name="arrow" size={16} />
+          </a>
+        </section>
+      </div>
+      <footer className="login-footer">
+        HejHola · Personal language practice
+      </footer>
     </div>
   )
 }

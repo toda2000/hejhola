@@ -39,11 +39,11 @@ export default function Settings() {
     }
   }
   return (
-    <div className="studio-page narrow-page">
+    <div className="studio-page settings-page">
       <div className="page-intro">
-        <span className="eyebrow">MAKE IT YOURS</span>
-        <h1>Your study habits.</h1>
-        <p>Set your pace, sound and study companion.</p>
+        <span className="eyebrow">PREFERENCES</span>
+        <h1>Settings</h1>
+        <p>Your practice goal, audio and study companion.</p>
       </div>
       <section className="settings-panel">
         <h2>Your daily practice goal</h2>

@@ -133,17 +133,17 @@ export default function Packs() {
   const sharedLevels = [...new Set(shared.map((p) => p.level))].sort()
 
   return (
-    <div className="min-h-dvh bg-slate-950 px-6 pb-10 pt-8">
-      <div className="mx-auto max-w-md">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-100">Your collections</h1>
+    <div className="library-page">
+      <div className="library-content">
+        <div className="library-heading flex items-center justify-between">
+          <h1 className="text-xl font-bold text-slate-100">Word collections</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">
             Home
           </Link>
         </div>
         <p className="mt-1 text-sm text-slate-400">
-          Keep the words that matter close. Active collections feed your daily
-          review queue.
+          Activate the collections you want to practise. Their words make up
+          your daily review.
         </p>
 
         {error && <ErrorNotice message={error} retry={load} />}
@@ -154,7 +154,7 @@ export default function Packs() {
             {sharedLevels.map((level) => {
               const mastery = tiers.get(level)
               return (
-                <div key={level} className="mt-6">
+                <div key={level} className="library-section">
                   <div className="flex items-baseline justify-between">
                     <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                       Tier {level}
@@ -165,7 +165,7 @@ export default function Packs() {
                       </p>
                     )}
                   </div>
-                  <div className="mt-2 space-y-3">
+                  <div className="mt-2 library-grid">
                     {shared
                       .filter((p) => p.level === level)
                       .map((pack) => (
@@ -183,11 +183,11 @@ export default function Packs() {
               )
             })}
 
-            <div className="mt-6">
+            <div className="library-section">
               <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                 My packs
               </p>
-              <div className="mt-2 space-y-3">
+              <div className="mt-2 library-grid">
                 {personal.map((pack) => (
                   <PackCard
                     key={pack.id}
@@ -282,36 +282,23 @@ function PackCard({
 }) {
   const wordCount = pack.words[0]?.count ?? 0
   return (
-    <div
-      className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
-        isActive
-          ? 'border-amber-400/50 bg-amber-400/5'
-          : 'border-slate-800 bg-slate-900'
-      }`}
-    >
+    <div className={'pack-card ' + (isActive ? 'active' : '')}>
       <button
         onClick={onOpen}
-        className="flex-1 text-left"
-        aria-label={`Open ${pack.name}`}
+        className="pack-open"
+        aria-label={'Open ' + pack.name}
       >
         <p className="font-semibold text-slate-200">{pack.name}</p>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500">
           {wordCount} words{pack.owner_id ? ' · personal' : ''}
         </p>
       </button>
       <button
         disabled={busy}
         aria-pressed={isActive}
-        aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${pack.name}`}
-        onClick={(e) => {
-          e.stopPropagation()
-          onToggle()
-        }}
-        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-          isActive
-            ? 'bg-amber-400 text-slate-950'
-            : 'bg-slate-800 text-slate-400'
-        }`}
+        aria-label={(isActive ? 'Deactivate ' : 'Activate ') + pack.name}
+        onClick={onToggle}
+        className={'pack-toggle ' + (isActive ? 'active' : '')}
       >
         {isActive ? 'Active' : 'Off'}
       </button>

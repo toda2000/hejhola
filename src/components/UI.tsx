@@ -10,8 +10,8 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     ),
     practice: (
       <>
-        <rect x="3" y="4" width="13" height="16" rx="2" />
-        <path d="M8 8h4M8 12h4M19 7v12" />
+        <rect x="4" y="3" width="14" height="18" rx="2" />
+        <path d="M8 8h6M8 12h6M8 16h3" />
       </>
     ),
     words: (
@@ -31,11 +31,8 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
         <path d="M2 20v-3a6 6 0 0 1 12 0v3M17 13a5 5 0 0 1 5 5v2" />
       </>
     ),
-    arrow: (
-      <>
-        <path d="M5 12h14m-6-6 6 6-6 6" />
-      </>
-    ),
+    arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+    chevron: <path d="m9 6 6 6-6 6" />,
     audio: (
       <>
         <path d="M4 9v6h4l5 4V5L8 9ZM17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14" />
@@ -49,6 +46,60 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
         <circle cx="16" cy="17" r="3" />
       </>
     ),
+    write: (
+      <>
+        <path d="m16 3 5 5-12 12-6 1 1-6Z" />
+        <path d="m13 6 5 5M3 21h18" />
+      </>
+    ),
+    layers: (
+      <>
+        <rect x="3" y="3" width="13" height="16" rx="2" />
+        <path d="M7 7h5M7 11h5M19 6h2v15H8" />
+      </>
+    ),
+    chat: <path d="M4 4h16v12H9l-5 4ZM8 8h8M8 12h5" />,
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    flame: (
+      <path d="M12 3c1 6 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 3-6 0 4 3 4 3 2 0-3 1-4 1-8Z" />
+    ),
+    logout: (
+      <>
+        <path d="M9 3H4v18h5M9 12h12m-5-5 5 5-5 5" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </>
+    ),
+    shuffle: (
+      <>
+        <path d="M3 6h3c5 0 6 12 11 12h4m-4-4 4 4-4 4M3 18h3c2 0 3-3 4-5m3-4c1-2 2-3 4-3h4m-4-4 4 4-4 4" />
+      </>
+    ),
+    target: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="4" />
+        <path d="m12 12 8-8" />
+      </>
+    ),
+    bolt: <path d="m13 2-9 12h7l-1 8 10-12h-7Z" />,
+    search: (
+      <>
+        <circle cx="10" cy="10" r="6" />
+        <path d="m15 15 6 6" />
+      </>
+    ),
   }
   return (
     <svg
@@ -57,7 +108,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -69,7 +120,19 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
 export function Brand() {
   return (
     <span className="brand">
-      HejHola<span className="brand-dot">.</span>
+      <svg
+        className="brand-mark"
+        width="31"
+        height="31"
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+      >
+        <path fill="currentColor" d="M3 3h22v20H12l-9 7V3Z" />
+        <path stroke="white" strokeWidth="2.3" d="M10 8v11m9-11v11M10 13h9" />
+      </svg>
+      <span>
+        Hej<span className="brand-accent">Hola</span>
+      </span>
     </span>
   )
 }
@@ -82,14 +145,16 @@ export function ErrorNotice({
 }) {
   return (
     <div className="error-notice" role="alert">
-      <strong>A small pause.</strong>
+      <strong>Something could not load</strong>
       <p>{message}</p>
-      {retry && (
-        <button className="button secondary" onClick={retry}>
-          Try again
-        </button>
-      )}
-      <Link to="/">Back to your desk</Link>
+      <div className="error-actions">
+        {retry && (
+          <button className="button secondary" onClick={retry}>
+            Try again
+          </button>
+        )}
+        <Link to="/">Back home</Link>
+      </div>
     </div>
   )
 }
@@ -102,58 +167,6 @@ export function Loading({
     <div className="loading-view" role="status">
       <span className="loading-orbit" />
       <p>{text}</p>
-    </div>
-  )
-}
-export function WordPostcard({
-  sv = 'hej',
-  es = 'hola',
-}: {
-  sv?: string
-  es?: string
-}) {
-  return (
-    <div className="postcard-scene" aria-hidden="true">
-      <div className="postcard-shadow" />
-      <div className="postcard back">
-        <span>One word at a time.</span>
-        <svg viewBox="0 0 180 100">
-          <path
-            d="M0 70Q40 10 75 55T160 25M40 90Q80 35 160 55"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-          <circle cx="130" cy="20" r="12" fill="none" stroke="currentColor" />
-        </svg>
-      </div>
-      <div className="postcard front">
-        <div className="postcard-top">
-          <span>THE EVERYDAY COLLECTION</span>
-          <div className="postage">
-            SV
-            <br />
-            <b>↔</b>
-            <br />
-            ES
-          </div>
-        </div>
-        <div className="postcard-word">
-          <span lang="sv">{sv}</span>
-          <em lang="es">{es}</em>
-        </div>
-        <div className="postcard-bottom">
-          <span>SWEDISH / ESPAÑOL</span>
-          <span>01 — 02</span>
-        </div>
-      </div>
-      <div className="round-stamp">
-        A LITTLE
-        <br />
-        <strong>CLOSER</strong>
-        <br />
-        EVERY DAY
-      </div>
     </div>
   )
 }

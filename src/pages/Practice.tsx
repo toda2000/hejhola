@@ -3,121 +3,129 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useVoiceAvailable } from '../lib/tts'
 import { Icon } from '../components/UI'
+
 const games = [
   [
     'flashcards',
     'Flashcards',
-    'Remember a word. Make it yours.',
+    'Review words with spaced repetition.',
     'Recall',
-    '01',
+    'layers',
   ],
   [
     'games/type',
-    'Write it',
-    'Find the translation without hints.',
+    'Write a translation',
+    'Recall the translation without hints.',
     'Recall',
-    '02',
+    'write',
   ],
   [
     'games/choice',
-    'Choose the word',
-    'Connect words in both languages.',
+    'Multiple choice',
+    'Pick the translation from four options.',
     'Recall',
-    '03',
-  ],
-  [
-    'games/blank',
-    'Fill the gap',
-    'Use a word in an everyday sentence.',
-    'Context',
-    '04',
-  ],
-  [
-    'games/builder',
-    'Build a sentence',
-    'Get comfortable with word order.',
-    'Context',
-    '05',
-  ],
-  [
-    'games/boss',
-    'Conversations',
-    'A café, a market, your next journey.',
-    'Context',
-    '06',
+    'check',
   ],
   [
     'games/articles',
     'Articles',
-    'A little en, ett, el and la practice.',
+    'Practise en, ett, el and la.',
     'Recall',
-    '07',
+    'words',
+  ],
+  [
+    'games/blank',
+    'Fill the gap',
+    'Complete an example sentence.',
+    'Context',
+    'write',
+  ],
+  [
+    'games/builder',
+    'Build a sentence',
+    'Arrange phrases in the right order.',
+    'Context',
+    'layers',
+  ],
+  [
+    'games/boss',
+    'Conversations',
+    'Practise replies at a café, a market and more.',
+    'Context',
+    'chat',
   ],
   [
     'games/tricky',
     'Tricky words',
-    'Give the words you miss another go.',
+    'Repeat words you have missed before.',
     'Focus',
-    '08',
+    'target',
   ],
   [
     'games/starred',
     'Saved words',
-    'Spend time with your personal favorites.',
+    'Review the words you have starred.',
     'Focus',
-    '09',
+    'target',
   ],
   [
     'games/hear',
     'Listen & choose',
-    'Listen closely. Find the word.',
+    'Match a spoken word to its meaning.',
     'Listening',
-    '10',
+    'audio',
   ],
   [
     'games/dictation',
     'Dictation',
-    'Write exactly what you hear.',
+    'Write the word you hear.',
     'Listening',
-    '11',
+    'write',
   ],
   [
     'games/memory',
     'Memory pairs',
-    'Two languages. Six little connections.',
+    'Match pairs across both languages.',
     'Play',
-    '12',
+    'grid',
   ],
   [
     'games/scramble',
     'Letter shuffle',
-    'Put a scattered word back together.',
+    'Rebuild a word from shuffled letters.',
     'Play',
-    '13',
+    'shuffle',
   ],
   [
     'games/blitz',
     'One-minute sprint',
-    'A quick round when you have a minute.',
+    'Answer as many words as you can in 60 seconds.',
     'Play',
-    '14',
+    'bolt',
   ],
   [
     'games/falling',
     'Falling words',
-    'Catch the meaning before it lands.',
+    'Choose the meaning before the word lands.',
     'Play',
-    '15',
+    'bolt',
   ],
   [
     'games/hangman',
     'Letter by letter',
-    'Find the word, one guess at a time.',
+    'Find a word one letter at a time.',
     'Play',
-    '16',
+    'words',
   ],
-  ['games/rain', 'Word rain', 'Catch the pieces of a sentence.', 'Play', '17'],
+  [
+    'games/rain',
+    'Word rain',
+    'Catch sentence fragments in the right order.',
+    'Play',
+    'layers',
+  ],
 ]
+const categories = ['Recall', 'Context', 'Focus', 'Listening', 'Play']
 export default function Practice() {
   const { profile } = useAuth()
   const voice = useVoiceAvailable(profile?.target_language ?? 'es')
@@ -126,72 +134,79 @@ export default function Practice() {
   const filtered = games.filter(
     (g) =>
       (category === 'All' || g[3] === category) &&
-      `${g[1]} ${g[2]}`.toLowerCase().includes(search.toLowerCase()),
+      (g[1] + ' ' + g[2]).toLowerCase().includes(search.toLowerCase()),
   )
   return (
     <div className="studio-page">
-      <div className="page-intro">
-        <span className="eyebrow">YOUR PRACTICE ROOM</span>
-        <h1>Find your rhythm.</h1>
-        <p>
-          A few words, a real conversation, or a little friendly competition.
-        </p>
+      <div className="page-heading">
+        <div>
+          <p className="page-kicker">EXERCISES</p>
+          <h1>Practice</h1>
+          <p>Choose what you want to work on.</p>
+        </div>
+        <Link className="button primary" to="/flashcards">
+          <Icon name="layers" size={18} />
+          Start a review
+        </Link>
       </div>
       <div className="practice-tools">
         <div className="filter-tabs" aria-label="Filter exercises">
-          {['All', 'Recall', 'Context', 'Focus', 'Listening', 'Play'].map(
-            (c) => (
-              <button
-                key={c}
-                className={category === c ? 'selected' : ''}
-                onClick={() => setCategory(c)}
-                aria-pressed={category === c}
-              >
-                {c}
-              </button>
-            ),
-          )}
+          {['All', ...categories].map((c) => (
+            <button
+              key={c}
+              className={category === c ? 'selected' : ''}
+              onClick={() => setCategory(c)}
+              aria-pressed={category === c}
+            >
+              {c}
+            </button>
+          ))}
         </div>
-        <input
-          aria-label="Search exercises"
-          placeholder="Find an exercise…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <label className="exercise-search">
+          <Icon name="search" size={18} />
+          <input
+            aria-label="Search exercises"
+            placeholder="Search exercises"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
       </div>
-      <div className="practice-grid">
-        {filtered.map(([path, title, description, kind, number]) => (
-          <Link
-            to={'/' + path}
-            key={path}
-            className={`exercise-card kind-${kind.toLowerCase()}`}
+      <p className="exercise-count" aria-live="polite">
+        {filtered.length} {filtered.length === 1 ? 'exercise' : 'exercises'}
+      </p>
+      {categories.map((kind) => {
+        const rows = filtered.filter((g) => g[3] === kind)
+        return rows.length ? (
+          <section
+            key={kind}
+            className="exercise-group"
+            aria-label={kind + ' exercises'}
           >
-            <div className="exercise-card-top">
-              <span>{number}</span>
-              <span>{kind}</span>
+            <h2>{kind}</h2>
+            <div className="exercise-list">
+              {rows.map(([path, title, description, , icon]) => (
+                <Link to={'/' + path} key={path} className="exercise-row">
+                  <span className="exercise-icon">
+                    <Icon name={icon} size={23} />
+                  </span>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                    {kind === 'Listening' && voice === false && (
+                      <small className="voice-notice">
+                        A voice for this language is needed.
+                      </small>
+                    )}
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </Link>
+              ))}
             </div>
-            <Icon
-              name={
-                kind === 'Listening'
-                  ? 'audio'
-                  : kind === 'Context'
-                    ? 'together'
-                    : 'practice'
-              }
-              size={30}
-            />
-            <h2>{title}</h2>
-            <p>{description}</p>
-            <span className="exercise-arrow">
-              <Icon name="arrow" />
-            </span>
-            {kind === 'Listening' && voice === false && (
-              <small>A voice for this language is needed.</small>
-            )}
-          </Link>
-        ))}
-      </div>
-      {filtered.length === 0 && (
+          </section>
+        ) : null
+      })}
+      {!filtered.length && (
         <p className="empty-copy">
           No exercises match. Try another word or category.
         </p>

@@ -13,20 +13,24 @@ export default defineConfig({
         name: 'HejHola',
         short_name: 'HejHola',
         description: 'Swedish-Spanish language games for two',
-        theme_color: '#f6f3ed',
-        background_color: '#f6f3ed',
+        theme_color: '#f5f6f9',
+        background_color: '#f5f6f9',
         display: 'standalone',
         start_url: '/',
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: '/pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
       workbox: {
         navigateFallbackDenylist: [/^\/auth\//],
       },
-
     }),
   ],
 })
