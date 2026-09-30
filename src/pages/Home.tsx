@@ -8,29 +8,31 @@ import type { UserStats } from '../lib/stats'
 import { errorMessage } from '../lib/data'
 import { speak, useVoiceAvailable } from '../lib/tts'
 import { ErrorNotice, Icon, Loading } from '../components/UI'
+import { Mascot, useMascotKind } from '../components/Mascot'
 import type { Pack, Word } from '../lib/types'
 
 const shortcuts = [
   {
     to: '/games/type',
-    title: 'Write a translation',
+    title: 'Find the words',
     text: 'Recall a word without hints',
     icon: 'write',
   },
   {
     to: '/games/hear',
-    title: 'Listen & choose',
+    title: 'Tune your ear',
     text: 'Match a spoken word to its meaning',
     icon: 'audio',
   },
   {
     to: '/games/builder',
-    title: 'Build a sentence',
+    title: 'Put it together',
     text: 'Practise word order in everyday phrases',
     icon: 'chat',
   },
 ]
 export default function Home() {
+  const mascot = useMascotKind()
   const { session, profile } = useAuth()
   const userId = session?.user.id
   const dailyGoal = profile?.daily_goal
@@ -84,179 +86,181 @@ export default function Home() {
     : 0
   const language = target === 'sv' ? 'Swedish' : 'Spanish'
   const word = data?.word
+
   return (
     <div className="dashboard">
-      <div className="page-heading">
+      <div className="trail-greeting">
         <div>
-          <p className="page-kicker">YOUR DAILY PRACTICE</p>
+          <p className="page-kicker">A LITTLE PRACTICE, EVERY DAY</p>
           <h1>
             {target === 'sv' ? 'Hej' : 'Hola'}, {profile?.display_name}.
           </h1>
         </div>
-        <time dateTime={new Date().toISOString().slice(0, 10)}>
-          {new Date().toLocaleDateString('en-GB', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'short',
-          })}
-        </time>
+        <div className="learner-stats">
+          <Link
+            to="/progress"
+            className="stat-pill streak-stat"
+            aria-label={(data?.stats.streak ?? 0) + ' day streak'}
+          >
+            <Icon name="flame" size={23} />
+            <strong>{data?.stats.streak ?? '—'}</strong>
+            <span>day streak</span>
+          </Link>
+          <Link to="/progress" className="stat-pill xp-stat">
+            <Icon name="bolt" size={23} />
+            <strong>{data?.stats.totalXp.toLocaleString() ?? '—'}</strong>
+            <span>XP</span>
+          </Link>
+        </div>
       </div>
       {error && <ErrorNotice message={error} retry={() => void load()} />}
-      <div className="today-grid">
-        <section className="review-panel" aria-labelledby="review-heading">
-          <div className="review-panel-top">
-            <span className="lesson-label">
-              <Icon name="layers" size={18} /> SPACED REPETITION
-            </span>
-            <span className="session-tag">{language}</span>
-          </div>
-          <h2 id="review-heading">
-            {loading
-              ? 'Loading your review…'
-              : error
-                ? 'Practice is unavailable'
-                : ready
-                  ? "Today's review"
-                  : 'Reviews complete'}
-          </h2>
-          <p>
-            {ready
-              ? 'Review the words that are due, then learn a few new ones.'
-              : error
-                ? 'Check your connection and retry above.'
-                : loading
-                  ? 'Checking your words and review schedule.'
-                  : 'Your scheduled words are done. Choose an exercise for extra practice.'}
-          </p>
-          <div className="review-counts">
-            <div>
-              <strong>{loading || error ? '—' : (data?.due ?? 0)}</strong>
-              <span>words to review</span>
+      <div className="trail-layout">
+        <div className="trail-main">
+          <section className="daily-trail" aria-labelledby="trail-heading">
+            <div className="trail-banner">
+              <div>
+                <span className="trail-eyebrow">
+                  TODAY'S TRAIL · {language.toUpperCase()}
+                </span>
+                <h2 id="trail-heading">Small steps. Stronger words.</h2>
+                <p>
+                  {loading
+                    ? 'Getting your words ready…'
+                    : error
+                      ? 'Try again to load your review.'
+                      : ready
+                        ? 'Start with your review, then try a different skill.'
+                        : data?.word
+                          ? 'Review is clear. Keep going with a little extra practice.'
+                          : 'Choose a word collection to get started.'}
+                </p>
+              </div>
+              <span className="banner-book">
+                <Icon name="words" size={32} />
+              </span>
             </div>
-            <div>
-              <strong>{loading || error ? '—' : (data?.fresh ?? 0)}</strong>
-              <span>new words</span>
+            <div className="trail-meta">
+              <span>
+                <span className="tiny-dot" />
+                {data?.due ?? '—'} due for review
+              </span>
+              <span>
+                <Icon name="bolt" size={15} />
+                {data?.fresh ?? '—'} new words
+              </span>
+              <span>
+                <Icon name="clock" size={15} />
+                At your own pace
+              </span>
             </div>
-          </div>
-          <div className="review-panel-bottom">
-            {loading || error ? (
-              <button className="button light" disabled>
-                {loading ? 'Getting ready…' : 'Retry to start'}
-              </button>
-            ) : (
-              <Link
-                className="button light"
-                to={ready ? '/flashcards' : '/games/type'}
+            <div className="learning-path">
+              <svg
+                className="path-connector"
+                viewBox="0 0 480 600"
+                preserveAspectRatio="none"
+                aria-hidden="true"
               >
-                {ready ? 'Start review' : 'Extra practice'}
-                <Icon name="arrow" size={18} />
-              </Link>
-            )}
-            <span>
-              <Icon name="clock" size={15} />
-              {ready ? 'About 5 minutes' : 'At your own pace'}
-            </span>
-          </div>
-        </section>
-        <section className="goal-panel" aria-labelledby="goal-heading">
-          <div className="panel-heading">
-            <h2 id="goal-heading">Daily goal</h2>
-            <Link to="/settings" aria-label="Change daily goal">
-              <Icon name="settings" size={18} />
-            </Link>
-          </div>
-          <div
-            className="goal-ring"
-            role="img"
-            aria-label={
-              data
-                ? data.stats.todayXp +
-                  ' of ' +
-                  data.stats.dailyGoal +
-                  ' XP today'
-                : 'Daily progress unavailable'
-            }
-          >
-            <svg viewBox="0 0 132 132" aria-hidden="true">
-              <circle className="ring-track" cx="66" cy="66" r="55" />
-              <circle
-                className="ring-value"
-                cx="66"
-                cy="66"
-                r="55"
-                pathLength="100"
-                strokeDasharray={pct + ' 100'}
-                style={{ opacity: pct > 0 ? 1 : 0 }}
-              />
-            </svg>
-            <div>
-              <strong>
-                {data ? data.stats.todayXp : '—'}
-                <small>XP</small>
-              </strong>
-              <span>of {data?.stats.dailyGoal ?? dailyGoal} XP</span>
-            </div>
-          </div>
-          <p className="goal-caption">
-            {pct >= 100 ? 'Daily goal reached' : 'Complete a round to earn XP'}
-          </p>
-          <Link to="/progress" className="streak-row">
-            <span className="streak-icon">
-              <Icon name="flame" size={22} />
-            </span>
-            <span>
-              <strong>{data?.stats.streak ?? '—'} day streak</strong>
-              <small>Days reaching your goal</small>
-            </span>
-            <Icon name="chevron" size={18} />
-          </Link>
-        </section>
-      </div>
-      <div className="dashboard-columns">
-        <div className="dashboard-left">
-          <section className="skill-section">
-            <div className="section-heading">
-              <h2>Practise a skill</h2>
-              <Link to="/practice">
-                All exercises
-                <Icon name="arrow" size={16} />
-              </Link>
-            </div>
-            <div className="skill-list">
-              {shortcuts.map((item) => (
-                <Link key={item.to} to={item.to} className="skill-row">
-                  <span className="skill-icon">
-                    <Icon name={item.icon} size={22} />
-                  </span>
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.text}</small>
-                  </span>
-                  <Icon name="chevron" size={18} />
-                </Link>
+                <path d="M216 72 C216 135 306 110 306 218 S156 292 156 363 S216 427 216 510" />
+              </svg>
+              <div className="path-coach">
+                <Mascot kind={mascot} pose="idle" size={112} />
+                <span>You’ve got this!</span>
+              </div>
+              <div className="path-step review-step">
+                <span className="start-bubble">
+                  {loading ? 'LOADING' : ready ? 'START HERE' : 'KEEP GOING'}
+                </span>
+                {loading || error ? (
+                  <button
+                    className="lesson-node green"
+                    disabled
+                    aria-label="Review unavailable"
+                  >
+                    <Icon name="star" size={35} />
+                  </button>
+                ) : (
+                  <Link
+                    className="lesson-node green"
+                    to={
+                      ready
+                        ? '/flashcards'
+                        : data?.word
+                          ? '/games/type'
+                          : '/packs'
+                    }
+                    aria-label={
+                      ready
+                        ? 'Start review'
+                        : data?.word
+                          ? 'Extra practice'
+                          : 'Choose a collection'
+                    }
+                  >
+                    <Icon
+                      name={ready ? 'star' : data?.word ? 'check' : 'words'}
+                      size={35}
+                    />
+                  </Link>
+                )}
+                <h3>
+                  {ready || loading || error
+                    ? 'Review & remember'
+                    : data?.word
+                      ? 'Extra practice'
+                      : 'Choose your words'}
+                </h3>
+                <p>
+                  {ready
+                    ? 'Your words, right when you need them.'
+                    : data?.word
+                      ? 'Your review queue is clear.'
+                      : 'Activate a collection to start.'}
+                </p>
+              </div>
+              {shortcuts.map((item, index) => (
+                <div className={'path-step step-' + index} key={item.to}>
+                  <Link
+                    to={item.to}
+                    className={
+                      'lesson-node ' + ['blue', 'purple', 'orange'][index]
+                    }
+                    aria-label={item.title}
+                  >
+                    <Icon name={item.icon} size={32} />
+                  </Link>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
               ))}
+            </div>
+            <div className="trail-footer">
+              <span>Mix it up. Every skill is open.</span>
+              <Link to="/practice">
+                Explore 17 exercises <Icon name="arrow" size={17} />
+              </Link>
             </div>
           </section>
           <section className="collection-section">
             <div className="section-heading">
-              <h2>Active collections</h2>
+              <h2>Your word collections</h2>
               <Link to="/packs">
-                Manage
-                <Icon name="arrow" size={16} />
+                See all <Icon name="arrow" size={16} />
               </Link>
             </div>
             {loading ? (
-              <Loading text="Loading collections…" />
+              <Loading text="Loading collections." />
             ) : data?.packs.length ? (
               <div className="home-collections">
-                {data.packs.map((pack) => (
+                {data.packs.map((pack, index) => (
                   <Link
                     key={pack.id}
                     to={'/packs/' + pack.id}
                     className="home-collection"
                   >
-                    <span className="collection-icon">
-                      <Icon name="words" size={21} />
+                    <span
+                      className={'collection-icon collection-color-' + index}
+                    >
+                      <Icon name="words" size={24} />
                     </span>
                     <span>
                       <strong>{pack.name}</strong>
@@ -264,19 +268,55 @@ export default function Home() {
                         {pack.words[0]?.count ?? 0} words · Level {pack.level}
                       </small>
                     </span>
-                    <Icon name="chevron" size={17} />
+                    <Icon name="chevron" size={18} />
                   </Link>
                 ))}
               </div>
             ) : (
               <Link className="empty-collection" to="/packs">
-                Choose an active collection
-                <Icon name="arrow" size={18} />
+                Choose an active collection <Icon name="arrow" size={18} />
               </Link>
             )}
           </section>
         </div>
-        <aside className="dashboard-right">
+        <aside className="trail-sidebar">
+          <section className="daily-quest" aria-labelledby="quest-heading">
+            <div className="panel-heading">
+              <h2 id="quest-heading">Your daily goal</h2>
+              <Link to="/settings" aria-label="Change daily goal">
+                <Icon name="settings" size={19} />
+              </Link>
+            </div>
+            <div className="quest-icon">
+              <Icon name={pct >= 100 ? 'check' : 'target'} size={35} />
+            </div>
+            <h3>{pct >= 100 ? 'Goal smashed!' : 'Make a little progress'}</h3>
+            <p>
+              {pct >= 100
+                ? 'You reached your daily practice goal.'
+                : 'Complete a round to earn practice XP.'}
+            </p>
+            <div className="quest-count">
+              <strong>{data?.stats.todayXp ?? '—'} XP</strong>
+              <span>/ {data?.stats.dailyGoal ?? dailyGoal} XP</span>
+            </div>
+            <div
+              className="quest-meter"
+              role="progressbar"
+              aria-label="Daily XP goal"
+              aria-valuenow={data?.stats.todayXp ?? 0}
+              aria-valuemin={0}
+              aria-valuemax={Math.max(
+                data?.stats.dailyGoal ?? dailyGoal ?? 1,
+                data?.stats.todayXp ?? 0,
+              )}
+            >
+              <span style={{ width: pct + '%' }} />
+            </div>
+            <Link to="/progress" className="quest-link">
+              View your progress <Icon name="arrow" size={16} />
+            </Link>
+          </section>
           <section className="word-preview">
             <div className="panel-heading">
               <h2>A word to practise</h2>
@@ -307,8 +347,7 @@ export default function Home() {
                     Listen
                   </button>
                   <Link className="text-link" to={'/packs/' + word.pack_id}>
-                    View collection
-                    <Icon name="arrow" size={16} />
+                    Collection <Icon name="arrow" size={16} />
                   </Link>
                 </div>
                 {voice === false && (
@@ -320,26 +359,25 @@ export default function Home() {
             ) : (
               <p className="empty-copy">
                 {loading
-                  ? 'Loading a word…'
+                  ? 'Loading a word.'
                   : 'Activate a collection to see a word here.'}
               </p>
             )}
           </section>
           <Link className="duel-link" to="/duel">
             <span className="duel-icon">
-              <Icon name="together" size={24} />
+              <Icon name="together" size={29} />
             </span>
             <span>
-              <strong>Daily duel</strong>
-              <small>20 words. The same challenge for both learners.</small>
+              <strong>Better together</strong>
+              <small>Try today's 20-word duel.</small>
             </span>
             <Icon name="chevron" size={18} />
           </Link>
-          <div className="xp-summary">
-            <span>Total practice XP</span>
-            <strong>{data?.stats.totalXp.toLocaleString() ?? '—'}</strong>
-            <span>Level {data?.stats.level ?? '—'}</span>
-          </div>
+          <p className="trail-level">
+            Practice level {data?.stats.level ?? '—'}{' '}
+            <span>XP celebrates practice, not proficiency.</span>
+          </p>
         </aside>
       </div>
     </div>

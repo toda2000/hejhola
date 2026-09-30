@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ErrorNotice } from '../components/UI'
+import { ErrorNotice, Icon } from '../components/UI'
 import SyncStatus from '../components/SyncStatus'
 import { errorMessage } from '../lib/data'
 import { Link, useNavigate } from 'react-router-dom'
@@ -158,18 +158,25 @@ export function GameChrome({
 }) {
   return (
     <div className="exercise-stage flex flex-col">
-      <div className="flex items-center justify-between text-sm text-slate-400">
-        <Link to="/" className="rounded-lg px-2 py-1 hover:text-slate-200">
+      <div className="round-top">
+        <Link to="/" className="round-quit">
+          <Icon name="arrow" size={18} />
           Quit
         </Link>
         <span>
           {Math.min(index + 1, total)} / {total}
         </span>
       </div>
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+      <div
+        className="round-progress"
+        role="progressbar"
+        aria-label="Round progress"
+        aria-valuenow={index}
+        aria-valuemin={0}
+        aria-valuemax={total}
+      >
         <div
-          className="h-full rounded-full bg-amber-400 transition-all"
-          style={{ width: `${total === 0 ? 0 : (index / total) * 100}%` }}
+          style={{ width: (total === 0 ? 0 : (index / total) * 100) + '%' }}
         />
       </div>
       {children}
@@ -221,26 +228,29 @@ export function ResultScreen({
   }, [])
 
   return (
-    <CenterScreen>
-      <Mascot kind={mascot} pose="cheer" size={88} />
-      <p className="mt-4 text-3xl font-extrabold text-amber-400">
-        +{stats.xp} XP
-      </p>
-      <p className="mt-3 text-lg font-semibold text-slate-200">
-        {summary ?? `${stats.correct} of ${stats.answered} correct`}
-      </p>
-      <p className="mt-3 text-sm text-slate-400">
-        Practice completed. Check your save status below.
-      </p>
+    <div className="result-stage">
+      <Mascot kind={mascot} pose="cheer" size={120} />
+      <h1>Nice work!</h1>
+      <p>{summary ?? 'Every round makes your words a little stronger.'}</p>
+      <div className="result-stats">
+        <div className="result-stat">
+          <span>PRACTICE XP</span>
+          <strong>+{stats.xp} XP</strong>
+        </div>
+        <div className="result-stat">
+          <span>CORRECT ANSWERS</span>
+          <strong>
+            {stats.correct} / {stats.answered}
+          </strong>
+        </div>
+      </div>
+      <p>Practice completed. Check your save status below.</p>
       <SyncStatus />
       {children}
-      <button
-        onClick={() => navigate('/')}
-        className="mt-8 rounded-xl bg-amber-400 px-8 py-3 font-semibold text-slate-950 transition active:scale-95"
-      >
-        Done
+      <button onClick={() => navigate('/')} className="button primary">
+        Done <Icon name="arrow" size={18} />
       </button>
-    </CenterScreen>
+    </div>
   )
 }
 

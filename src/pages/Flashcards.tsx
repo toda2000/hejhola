@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { GameErrorScreen, ResultScreen } from '../games/common'
+import { GameChrome, GameErrorScreen, ResultScreen } from '../games/common'
 import { COMPLETION_BONUS_XP, finishGame, submitAnswer } from '../lib/game'
 import { buildQueue } from '../lib/queue'
 import { supabase } from '../lib/supabase'
@@ -14,10 +14,26 @@ import type { Grade } from '../lib/types'
 type Phase = 'loading' | 'empty' | 'playing' | 'done'
 
 const GRADE_BUTTONS: { grade: Grade; label: string; className: string }[] = [
-  { grade: 'again', label: 'Again', className: 'bg-rose-100 text-rose-800 border-rose-200' },
-  { grade: 'hard', label: 'Hard', className: 'bg-orange-100 text-orange-800 border-orange-200' },
-  { grade: 'good', label: 'Good', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  { grade: 'easy', label: 'Easy', className: 'bg-sky-100 text-sky-800 border-sky-200' },
+  {
+    grade: 'again',
+    label: 'Again',
+    className: 'bg-rose-100 text-rose-800 border-rose-200',
+  },
+  {
+    grade: 'hard',
+    label: 'Hard',
+    className: 'bg-orange-100 text-orange-800 border-orange-200',
+  },
+  {
+    grade: 'good',
+    label: 'Good',
+    className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  },
+  {
+    grade: 'easy',
+    label: 'Easy',
+    className: 'bg-sky-100 text-sky-800 border-sky-200',
+  },
 ]
 
 export default function Flashcards() {
@@ -37,7 +53,8 @@ export default function Flashcards() {
 
   useEffect(() => {
     if (!userId) return
-    setError(null); setPhase('loading')
+    setError(null)
+    setPhase('loading')
     buildQueue(userId)
       .then(async (q) => {
         setQueue(q.items)
@@ -56,7 +73,12 @@ export default function Flashcards() {
         startedAt.current = Date.now()
         cardShownAt.current = Date.now()
       })
-      .catch(() => { setError('Your cards could not be loaded. Please check your connection.'); setPhase('empty') })
+      .catch(() => {
+        setError(
+          'Your cards could not be loaded. Please check your connection.',
+        )
+        setPhase('empty')
+      })
   }, [userId, attempt])
 
   // Speak the target word as it comes into view: recognition cards show it on
@@ -81,7 +103,13 @@ export default function Flashcards() {
     if (isCorrect(g)) playCorrect()
     else playWrong()
     const item = queue[index]
-    const next = submitAnswer(session.user.id, item, g, 'flashcards', Date.now() - cardShownAt.current)
+    const next = submitAnswer(
+      session.user.id,
+      item,
+      g,
+      'flashcards',
+      Date.now() - cardShownAt.current,
+    )
 
     const nextStats = {
       answered: stats.answered + 1,
@@ -108,12 +136,21 @@ export default function Flashcards() {
         : queue
 
     if (index + 1 >= nextQueue.length) {
-      const finalStats = { ...nextStats, xp: nextStats.xp + COMPLETION_BONUS_XP }
+      const finalStats = {
+        ...nextStats,
+        xp: nextStats.xp + COMPLETION_BONUS_XP,
+      }
       setStats(finalStats)
       setPhase('done')
       if (!finished.current) {
         finished.current = true
-        finishGame(session.user.id, 'flashcards', finalStats.correct, finalStats.xp, startedAt.current)
+        finishGame(
+          session.user.id,
+          'flashcards',
+          finalStats.correct,
+          finalStats.xp,
+          startedAt.current,
+        )
       }
     } else {
       setQueue(nextQueue)
@@ -124,10 +161,17 @@ export default function Flashcards() {
   }
 
   if (phase === 'loading') {
-    return <Screen><p className="text-slate-400">Loading cards...</p></Screen>
+    return (
+      <Screen>
+        <p className="text-slate-400">Loading cards...</p>
+      </Screen>
+    )
   }
 
-  if (error) return <GameErrorScreen message={error} retry={() => setAttempt(v => v + 1)} />
+  if (error)
+    return (
+      <GameErrorScreen message={error} retry={() => setAttempt((v) => v + 1)} />
+    )
   if (phase === 'empty') {
     return (
       <Screen>
@@ -140,7 +184,12 @@ export default function Flashcards() {
         <p className="mt-2 max-w-xs text-sm text-slate-500">
           The other games are always open for extra practice.
         </p>
-        <Link to="/" className="mt-8 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200">Back home</Link>
+        <Link
+          to="/"
+          className="mt-8 rounded-xl bg-slate-800 px-6 py-3 font-semibold text-slate-200"
+        >
+          Back home
+        </Link>
       </Screen>
     )
   }
@@ -157,26 +206,8 @@ export default function Flashcards() {
   const back = produce ? item.word[target] : item.word[native]
 
   return (
-    <div className="exercise-stage flex flex-col">
-      <div className="flex items-center justify-between text-sm text-slate-400">
-        <Link to="/" className="rounded-lg px-2 py-1 hover:text-slate-200">Quit</Link>
-        <span>
-          {index + 1} / {queue.length}
-        </span>
-      </div>
-
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-        <div
-          className="h-full rounded-full bg-amber-400 transition-all"
-          style={{ width: `${(index / queue.length) * 100}%` }}
-        />
-      </div>
-
-      <div
-        role="button" tabIndex={0} aria-label="Reveal the translation" onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRevealed(true) } }}
-        onClick={() => setRevealed(true)}
-        className="mt-6 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 px-6 text-center"
-      >
+    <GameChrome index={index} total={queue.length}>
+      <div className="flashcard-face mt-6 flex flex-1 flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 px-6 text-center">
         <p className="text-3xl font-bold text-slate-100">{front}</p>
         {revealed ? (
           <>
@@ -195,11 +226,13 @@ export default function Flashcards() {
             </button>
           </>
         ) : (
-          <p className="mt-6 text-sm text-slate-500">Tap to reveal</p>
+          <p className="mt-6 text-sm text-slate-500">
+            Recall the translation, then check your answer.
+          </p>
         )}
       </div>
 
-      <div className="mt-6 grid grid-cols-4 gap-2">
+      <div className="flashcard-grades mt-6 grid grid-cols-4 gap-2">
         {revealed ? (
           GRADE_BUTTONS.map(({ grade: g, label, className }) => (
             <button
@@ -219,7 +252,7 @@ export default function Flashcards() {
           </button>
         )}
       </div>
-    </div>
+    </GameChrome>
   )
 }
 

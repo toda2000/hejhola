@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase, configured } from '../lib/supabase'
+import { Mascot } from '../components/Mascot'
 import { Brand, Icon } from '../components/UI'
 export default function Login() {
   const [email, setEmail] = useState(''),
@@ -44,6 +45,10 @@ export default function Login() {
       <div className="login-grid">
         <section className="login-intro">
           <p className="page-kicker">TWO LANGUAGES. EVERYDAY PRACTICE.</p>
+          <div className="login-friends">
+            <Mascot kind="moose" pose="idle" size={95} />
+            <Mascot kind="llama" pose="idle" size={95} />
+          </div>
           <h1>
             Hej.
             <br />

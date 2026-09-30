@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'HejHola',
         short_name: 'HejHola',
         description: 'Swedish-Spanish language games for two',
-        theme_color: '#f5f6f9',
-        background_color: '#f5f6f9',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -29,6 +29,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallbackDenylist: [/^\/auth\//],
       },
     }),

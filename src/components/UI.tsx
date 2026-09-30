@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
+    star: (
+      <path d="m12 2 3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-5-4.9 6.9-1Z" />
+    ),
     home: (
       <>
         <path d="m3 10 9-7 9 7v10H3Z" />

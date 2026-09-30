@@ -5,6 +5,7 @@ import type { AnswerMatch } from '../lib/text'
 import { speak, useVoiceAvailable } from '../lib/tts'
 import { LANGUAGE_NAMES } from '../lib/types'
 import { Icon } from '../components/UI'
+import { Mascot, useMascotKind } from '../components/Mascot'
 import {
   CenterScreen,
   EmptyScreen,
@@ -19,6 +20,7 @@ export default function TypingExercise({
 }: {
   mode: 'translation' | 'blank' | 'dictation'
 }) {
+  const mascot = useMascotKind()
   const game = useGameRound(
     mode === 'translation'
       ? 'type_translation'
@@ -101,13 +103,16 @@ export default function TypingExercise({
             <Icon name="audio" size={38} />
           </button>
         ) : (
-          <h1 lang={mode === 'blank' ? game.target : game.native}>
-            {mode === 'blank'
-              ? feedback
-                ? sentence
-                : blankSentence(sentence, expected)
-              : word[game.native]}
-          </h1>
+          <div className="translation-scene">
+            <Mascot kind={mascot} pose="idle" size={86} />
+            <h1 lang={mode === 'blank' ? game.target : game.native}>
+              {mode === 'blank'
+                ? feedback
+                  ? sentence
+                  : blankSentence(sentence, expected)
+                : word[game.native]}
+            </h1>
+          </div>
         )}
         <p>
           {mode === 'blank'

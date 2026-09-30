@@ -15,7 +15,11 @@ let proc, server, ws
     if (!fs.existsSync(p) || fs.statSync(p).isDirectory())
       p = path.join(__dirname, '../dist/index.html')
     const buildRoot = path.resolve(__dirname, '../dist')
-    if (!p.startsWith(buildRoot + path.sep)) { res.writeHead(404); res.end(); return }
+    if (!p.startsWith(buildRoot + path.sep)) {
+      res.writeHead(404)
+      res.end()
+      return
+    }
     const ext = path.extname(p)
     res.setHeader(
       'content-type',
@@ -27,6 +31,7 @@ let proc, server, ws
         '.webmanifest': 'application/manifest+json',
         '.png': 'image/png',
         '.svg': 'image/svg+xml',
+        '.woff2': 'font/woff2',
       }[ext] || 'text/plain',
     )
     res.end(fs.readFileSync(p))
@@ -146,6 +151,14 @@ let proc, server, ws
   await nav('http://127.0.0.1:9338/?demo=es')
   await shot('home-desktop')
   assert.match(await ev('document.body.innerText'), /Luca/)
+  await ev("document.fonts.load('900 16px Nunito')")
+  assert.equal(await ev("document.fonts.check('900 16px Nunito')"), true)
+  await ev("document.querySelector('.review-step a').click()")
+  await wait(700)
+  assert.match(await ev('document.body.innerText'), /Show answer/)
+  await ev("document.querySelector('.round-quit').click()")
+  await wait(500)
+  assert.match(await ev('document.body.innerText'), /Hola, Luca/)
   assert.equal(external.length, 0, 'No demo network requests')
   await ev(
     "localStorage.setItem('hejhola-sound','off');localStorage.setItem('hejhola-voice','off')",
@@ -202,6 +215,12 @@ let proc, server, ws
   )
   await shot('feedback-desktop')
   await click('Continue')
+  assert.equal(
+    await ev(
+      "document.querySelector('.round-progress').getAttribute('aria-valuenow')",
+    ),
+    '1',
+  )
   await nav('http://127.0.0.1:9338/packs/does-not-exist')
   assert.match(await ev('document.body.innerText'), /does not exist/)
   await nav('http://127.0.0.1:9338/packs/20000000-0000-4000-8000-000000000001')
@@ -245,6 +264,7 @@ let proc, server, ws
   }
   assert.ok(answers >= 6)
   assert.match(await ev('document.body.innerText'), /Practice completed/)
+  await shot('result-desktop')
   await wait(250)
   assert.equal(
     await ev(

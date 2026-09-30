@@ -2,6 +2,14 @@
 
 A personal Swedish–Spanish language studio for two people learning in opposite directions. A shared word collection, short recall exercises and everyday conversations sit on top of a spaced repetition schedule. Spanish vocabulary follows the household’s Chilean usage where the seed data defines it.
 
+## Design
+
+The daily trail recommends review, recall, listening and sentence practice. Every skill remains open; the trail does not represent locked course units or completed lessons. Review counts, streaks and XP come from the existing schedule and session history.
+
+The visual direction draws on [Duolingo's guided learning path](https://blog.duolingo.com/new-duolingo-home-screen-design/) and [consistent core tabs](https://blog.duolingo.com/core-tabs-redesign/), [Babbel's review approach](https://www.babbel.com/spaced-repetition-language-learning) and [Busuu's vocabulary review](https://help.busuu.com/hc/en-us/articles/16941990776593-How-can-I-review-my-vocabulary), researched on 2026-09-30. HejHola uses its own mascot characters, word content and colours. Rounded type, raised controls, visible goals and deliberate correction screens carry through the app.
+
+Nunito is served locally under the SIL Open Font License in `public/fonts/OFL-Nunito.txt` and included in the offline application cache. Demo pages make no external font requests.
+
 ## Run locally
 
 Use Node 22.18 or later.

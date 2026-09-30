@@ -181,6 +181,7 @@ export default function Practice() {
           <section
             key={kind}
             className="exercise-group"
+            data-kind={kind}
             aria-label={kind + ' exercises'}
           >
             <h2>{kind}</h2>
