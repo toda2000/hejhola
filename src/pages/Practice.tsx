@@ -5,6 +5,9 @@ import { useVoiceAvailable } from '../lib/tts'
 import { Icon } from '../components/UI'
 
 const games = [
+  ['practice/stories', 'Stories', 'Read a short story with word and sentence translations.', 'Context', 'words'],
+  ['practice/interpreter', 'Live Interpreter', 'Read two-way captions while you talk together.', 'Context', 'chat'],
+  ['practice/speaking', 'Practice speaking', 'Order bread out loud at a Chilean bakery · 3 minutes.', 'Context', 'chat'],
   [
     'flashcards',
     'Flashcards',
@@ -133,6 +136,7 @@ export default function Practice() {
   const [search, setSearch] = useState('')
   const filtered = games.filter(
     (g) =>
+      (g[0] !== 'practice/speaking' || profile?.target_language === 'es') &&
       (category === 'All' || g[3] === category) &&
       (g[1] + ' ' + g[2]).toLowerCase().includes(search.toLowerCase()),
   )

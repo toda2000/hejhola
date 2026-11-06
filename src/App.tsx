@@ -8,6 +8,9 @@ import Login from './pages/Login'
 import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
 const Practice = lazy(() => import('./pages/Practice'))
+const Stories = lazy(() => import('./pages/Stories'))
+const Speaking = lazy(() => import('./pages/Speaking'))
+const Interpreter = lazy(() => import('./pages/Interpreter'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Packs = lazy(() => import('./pages/Packs'))
 const PackDetail = lazy(() => import('./pages/PackDetail'))
@@ -51,6 +54,9 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/practice" element={<Practice />} />
+          <Route path="/practice/stories/:storyId?" element={<Stories />} />
+          <Route path="/practice/speaking" element={<Speaking />} />
+          <Route path="/practice/interpreter" element={<Interpreter />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/packs" element={<Packs />} />
           <Route path="/packs/:id" element={<PackDetail />} />

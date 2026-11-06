@@ -114,6 +114,23 @@ export default function Home() {
         </div>
       </div>
       {error && <ErrorNotice message={error} retry={() => void load()} />}
+      {target === 'es' && (
+        <Link className="exercise-row bakery-entry" to="/practice/speaking">
+          <span className="exercise-icon"><Icon name="chat" /></span>
+          <span><strong>Practice speaking</strong><small>At a Chilean bakery · 3 minutes</small></span>
+          <Icon name="chevron" size={18} />
+        </Link>
+      )}
+      <Link className="exercise-row bakery-entry" to="/practice/interpreter">
+        <span className="exercise-icon"><Icon name="chat" /></span>
+        <span><strong>Live Interpreter</strong><small>Share a phone for two-way captions</small></span>
+        <Icon name="chevron" size={18} />
+      </Link>
+      <Link className="exercise-row bakery-entry" to="/practice/stories">
+        <span className="exercise-icon"><Icon name="words" /></span>
+        <span><strong>Stories</strong><small>Choose a short read with free translations</small></span>
+        <Icon name="chevron" size={18} />
+      </Link>
       <div className="trail-layout">
         <div className="trail-main">
           <section className="daily-trail" aria-labelledby="trail-heading">
@@ -236,7 +253,7 @@ export default function Home() {
             <div className="trail-footer">
               <span>Mix it up. Every skill is open.</span>
               <Link to="/practice">
-                Explore 17 exercises <Icon name="arrow" size={17} />
+                Explore exercises <Icon name="arrow" size={17} />
               </Link>
             </div>
           </section>

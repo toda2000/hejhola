@@ -1,0 +1,27 @@
+.story-reader { max-width: 43rem; margin: 0 auto; color: var(--ink); }
+.story-toolbar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1.8rem; }
+.story-toolbar a, .story-exit, .story-save a { color: var(--accent); font-weight: 800; }
+.story-toolbar select { padding: .45rem; border: 1px solid #bdccca; border-radius: .5rem; background: var(--paper); }
+.story-reader h1 { font: bold clamp(2.1rem, 6vw, 3.35rem)/1.13 Georgia, serif; margin: 0; }
+.story-hint { max-width: 48ch; color: #465f66; margin: .75rem 0 1.4rem; }
+.story-line { padding: .7rem 0; border-top: 1px solid var(--line); }
+.story-text { font: 1.4rem/1.65 Georgia, serif; }
+.story-term { font: inherit; color: inherit; background: transparent; border: 0; border-radius: .2rem; padding: 0 .05em; }
+.story-term:hover, .story-term[aria-expanded=true] { color: #07583e; background: #e2f3e9; }
+.story-translate, .story-save button { min-height: 32px; color: #126749; font-weight: 800; font-size: .88rem; }
+.story-reader :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.story-lookup { margin: .25rem 0; padding: .7rem 1rem; background: #eff7f2; border-radius: .55rem; }
+.story-lookup p { margin: 0; font-size: 1.1rem; }
+.story-save { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .25rem; }
+.story-exit { display: inline-block; margin: 1rem 0; }
+.story-library h2 { font-size: 1.15rem; font-weight: 800; margin: 1.8rem 0 .4rem; }
+.story-library ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 1rem; list-style: none; padding: 0; }
+@media (max-width: 560px) { .story-library ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.story-library li a { display: flex; height: 100%; flex-direction: column; align-items: flex-start; gap: .3rem; color: var(--ink); }
+.story-cover { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px 8px 8px 2px; box-shadow: 0 3px 8px #253e4226; margin-bottom: .3rem; }
+.story-heading { display: flex; align-items: center; gap: 1.1rem; }
+.story-heading img { width: 4rem; height: auto; border-radius: 2px 5px 5px 2px; }
+.story-scene { width: 100%; max-width: 34rem; height: auto; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin: 1rem auto .55rem; border-radius: .35rem; }
+.story-library li a:hover span { text-decoration: underline; }
+.story-library li span { font: 1.4rem/1.25 Georgia, serif; }
+.story-library li small { color: var(--ink); white-space: nowrap; }

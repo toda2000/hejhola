@@ -35,7 +35,7 @@ The demo works without Supabase configuration. Open `http://localhost:5173/?demo
 - XP represents completed game sessions, rather than language proficiency. Total XP includes the full recorded history. Accuracy includes all logged word answers; very small samples are labelled. Conversation and sentence exercises do not produce word-level accuracy records.
 - A mastered word has a review interval of at least seven days; this is a scheduling indicator. Tiers group difficulty and are not locked. A streak counts days that reach the current daily XP goal, with one missed day forgiven after seven completed days before that gap. Changing the goal also changes the historical streak calculation.
 
-The UI is in English so both household learners share the same navigation. Listening uses device voices, with no AI API. Pronunciation quality depends on the available voice and needs checking on the actual device. The Chilean corpus and dialogue explanations should still be reviewed by a native speaker.
+The UI is in English so both household learners share the same navigation. The listening games use device voices. Live speaking uses OpenAI. Pronunciation quality needs checking on the actual device. The Chilean corpus and dialogue explanations should still be reviewed by a native speaker.
 
 ## Data, saving and offline use
 
@@ -55,7 +55,27 @@ The app can run against the previous schema through a compatibility path. That p
 
 For a new Supabase project, run migrations 001–007 in order, then `seed.sql`, `seed_level2.sql`, `seed_level3.sql`, `seed_examples.sql`, `seed_examples2.sql` and `seed_chilean.sql`. Create the two household accounts in Authentication → Users and disable public signup. Use only a public publishable/anon key in `VITE_SUPABASE_ANON_KEY`; never a service-role key. RLS, rather than hiding this public key, provides the database permissions.
 
-There are no paid AI calls in this version. Scores and XP remain client-reported, suitable for a personal project rather than a competitive public leaderboard.
+Scores and XP remain client-reported, suitable for a personal project rather than a competitive public leaderboard.
+
+### Practice speaking
+
+Use the existing private household project and keep public signup disabled. In addition to the two public Supabase values, set `OPENAI_API_KEY` in the ignored local `.env` or in Netlify’s Functions environment. The two Supabase values must also be available to Functions. Use a key with Realtime and input transcription access. Never prefix the OpenAI key with `VITE_`. No new tables, migration or seed run is required.
+
+For live voice locally, run `netlify dev` from this directory with the Netlify CLI installed. Open its proxy URL (normally `http://localhost:8888`). Plain `npm run dev` serves the UI and offline demo. On a phone use the HTTPS Netlify site with the function deployed. Microphones need HTTPS or localhost.
+
+Sign in as the Spanish learner. On Today choose **Practice speaking → Start conversation** and allow the microphone. OpenAI Realtime plays the baker and hears your reply. Try “Quiero cuatro… how do you say bread rolls?”, repeat the order, ask “Kan du säga det igen?” and then “Más lento, por favor”. Check the baker waits for your retry, remembers the quantity and slows down. End the session, check the phrase and its Swedish cue, and choose **Save phrase**. Open **Words → My packs → Speaking practice** to find it after reloading, or **Practice → Saved words** to practise it.
+
+Only starting a signed-in call connects to OpenAI. The browser releases the microphone and WebRTC connection on End, timeout, navigation or when the page is hidden. HejHola keeps completed captions in memory during the exercise. Saving adds the selected phrase to a personal collection and stars it. A custom line may need a Swedish cue. If saving fails, keep the recap open and retry. Speaking itself awards no XP. Demo mode never opens a paid session.
+
+The server validates the Supabase access token and sends the offer and bakery instructions to OpenAI. Audio travels over WebRTC. See the [official OpenAI WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc).
+
+### Live Interpreter
+
+From Today or Practice, open **Live Interpreter**, choose the language each person reads, and tap **Start conversation**. Lay the phone flat with the top edge toward your partner. By default, Spanish captions face the person across the table and Swedish captions face you. Each half keeps its latest incoming translation visible with the original underneath. Either person can speak again after a pause or end the conversation using the button facing them. Ending releases the mic immediately while the last caption finishes. In review, **Caption timing** shows the delay from detected speech to the first translated text for each turn.
+
+The same private server settings and Netlify Dev startup as the speaking partner are required. The function verifies household authentication, mints a short-lived OpenAI credential for one multilingual transcription stream and translates partial and final phrases with recent conversation context. The permanent key needs access to `gpt-live-transcribe` and `gpt-4.1-mini`. See [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
+
+Use the selector underneath a finished caption to save the whole phrase or one word. Swedish–Spanish pairs go to **Speaking practice** and **Saved words**. Other combinations use the account's **Practice on this device** list in the interpreter, where tapping the original reveals the translation. The conversation itself lasts until you leave or choose **New conversation**. Only explicitly saved items are kept by HejHola.
 
 ## Checks
 
