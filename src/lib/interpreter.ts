@@ -40,7 +40,7 @@ export function captionBook(pair: Pair, render: (rows: Caption[]) => void) {
       return parts.map((part, i) => {
         const pending = r.original !== r.translatedOriginal
         const tail = pending && i === parts.length - 1 && r.original.startsWith(r.translatedOriginal || '') ? r.original.slice(r.translatedOriginal?.length) : ''
-        return { ...r, ...part, parent: r.id, id: r.id + '/' + i, original: part.original + tail,
+        return { ...r, ...part, parent: r.id, id: i === 0 ? r.id : r.id + '/' + i, original: part.original + tail,
           translatedOriginal: pending ? undefined : part.original }
       })
     }))
@@ -93,7 +93,9 @@ export function captionBook(pair: Pair, render: (rows: Caption[]) => void) {
       if (item.final) return
       item.original = final ? text : item.original + text
       item.final = final
-      if (item.original.trim()) schedule(item, final ? 0 : 200)
+      // A single partial can still be a word fragment in either language.
+      // Translate isolated words on completion, and keep longer phrases live.
+      if (final || /\S\s+\S/u.test(item.original.trim())) schedule(item, final ? 0 : 200)
       emit()
     },
     committed(id: string, previous?: string) {

@@ -84,20 +84,58 @@ function InterpreterRoom({ user }: { user: string }) {
       <p>From detected speech to the first translated text on this device, in conversation order.</p>
       <p>{timings.reverse().map(ms => (ms / 1000).toFixed(1) + ' s').join(' · ')}</p>
     </details>}
-    {visible.map(item => <article className="caption-turn" key={item.id}>
-      <small>{item.source ? languages[other(pair, item.source)] : 'Translating'}{!item.final && ' · live'}</small>
-      <p className="caption-translation" lang={item.source && other(pair, item.source)}>{item.translation || '…'}</p>
-      <p className="caption-original" lang={item.source}>{item.original}</p>
-      {item.error && <p role="alert">{item.error} <button className="text-link" onClick={() => book.current?.retry(item.parent || item.id)}>Retry translation</button></p>}
-      {phase === 'review' && item.final && item.source && item.original === item.translatedOriginal && !item.error && <SaveTurn key={item.original + item.translation}
-        item={item} pair={pair} user={user} updated={loadCards} />}
-    </article>)}
+    {visible.map(item => <ReviewTurn key={item.id} heard={item} pair={pair} user={user} updated={loadCards}
+      retry={() => book.current?.retry(item.parent || item.id)} />)}
     {phase === 'review' && !visible.length && <p>No captions were received.</p>}
     {cards.length > 0 && <section className="settings-panel"><h2>Practice on this device</h2>
       {cards.map(card => <details key={JSON.stringify(card)}><summary lang={card.source}>{card.original}</summary>
         <p lang={card.target}>{card.translation}</p></details>)}</section>}
     {cardsError && <p role="alert">Could not open saved practice on this device.</p>}
   </div>
+}
+
+function ReviewTurn({ heard, pair, user, updated, retry }: {
+  heard: Caption; pair: Pair; user: string; updated: () => void; retry: () => void
+}) {
+  const [correction, setCorrection] = useState<Caption>()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [source, setSource] = useState<Lang>(pair[0])
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const item = correction ?? heard
+  const ready = item.final && item.source && item.translatedOriginal === item.original && !item.error
+  async function correct() {
+    const original = draft.trim()
+    if (busy || !original) return
+    setBusy(true); setFailed(false)
+    try {
+      const result = await interpreterRequest({ action: 'translate', pair, source, text: original })
+      setCorrection({ ...heard, original, source, translation: result.translation, translatedOriginal: original, error: undefined })
+      setEditing(false)
+    } catch { setFailed(true) }
+    finally { setBusy(false) }
+  }
+  return <article className="caption-turn">
+    <small>{item.source ? languages[other(pair, item.source)] : 'Translating'}{!item.final && ' · live'}</small>
+    <p className="caption-translation" lang={item.source && other(pair, item.source)}>{item.translation || '…'}</p>
+    <p className="caption-original" lang={item.source}>{item.original}</p>
+    {correction && <small>Originally heard: <span lang={heard.source}>{heard.original}</span></small>}
+    {item.error && <p role="alert">{item.error} <button className="text-link" onClick={retry}>Retry translation</button></p>}
+    {editing ? <form className="caption-save" onSubmit={e => { e.preventDefault(); void correct() }}>
+      <label>What was said<input autoFocus maxLength={160} required value={draft} disabled={busy} onChange={e => setDraft(e.target.value)} /></label>
+      <label>Spoken language<select value={source} disabled={busy} onChange={e => setSource(e.target.value as Lang)}>
+        {pair.map(lang => <option value={lang} key={lang}>{languages[lang]}</option>)}</select></label>
+      <button className="button secondary" disabled={!draft.trim() || busy}>{busy ? 'Translating…' : 'Translate correction'}</button>
+      <button type="button" className="text-link" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+      {failed && <p role="alert">Could not translate the correction. Try again.</p>}
+    </form> : <>
+      {ready && heard.original.trim().split(/\s+/).length <= 3 && <button className="text-link" onClick={() => {
+        setDraft(item.original); setSource(item.source!); setFailed(false); setEditing(true)
+      }}>Correct a misheard word</button>}
+      {ready && <SaveTurn key={JSON.stringify([item.source, item.original, item.translation])} item={item} pair={pair} user={user} updated={updated} />}
+    </>}
+  </article>
 }
 
 function SaveTurn({ item, pair, user, updated }: { item: Caption; pair: Pair; user: string; updated: () => void }) {
