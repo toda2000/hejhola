@@ -12,6 +12,129 @@ export interface Story {
 
 export const stories: Story[] = [
   {
+    id: 'one-more-lemon', title: { sv: 'En citron till', es: 'Un limón más' }, level: 'Easy',
+    illustrations: [
+      { afterSentence: 5, alt: 'Inés crouches beside a torn paper bag to pick up the lemons rolling across the market pavement.' },
+      { afterSentence: 8, alt: 'The vendor slips one last lemon into the red cloth bag that Inés holds open.' },
+    ],
+    lines: [
+      {
+        sv: [['Inés', 'Inés'], ['köper', 'compra'], ['citroner', 'limones'], ['på marknaden.', 'en la feria']],
+        es: [['Inés', 'Inés'], ['compra', 'köper'], ['limones', 'citroner'], ['en la feria.', 'på marknaden']],
+      },
+      {
+        sv: [['”Är', 'están'], ['de', 'los limones'], ['mogna?”', 'maduros'], ['frågar', 'pregunta'], ['hon.', 'ella']],
+        es: [['“¿Están', 'är de'], ['maduros?”,', 'mogna'], ['pregunta', 'frågar'], ['ella.', 'hon']],
+      },
+      {
+        sv: [['Säljaren', 'el vendedor'], ['nickar', 'asiente'], ['och', 'y'], ['fyller', 'llena'], ['en papperspåse.', 'una bolsa de papel']],
+        es: [['El vendedor', 'säljaren'], ['asiente', 'nickar'], ['y', 'och'], ['llena', 'fyller'], ['una bolsa', 'en påse'], ['de papel.', 'av papper']],
+      },
+      {
+        sv: [['Påsen', 'la bolsa'], ['går sönder.', 'se rompe']],
+        es: [['La bolsa', 'påsen'], ['se rompe.', 'går sönder']],
+      },
+      {
+        sv: [['Inés', 'Inés'], ['försöker', 'trata de'], ['fånga', 'atrapar'], ['citronerna', 'los limones'], ['som', 'que'], ['rullar', 'ruedan'], ['iväg.', 'lejos']],
+        es: [['Inés', 'Inés'], ['trata de', 'försöker'], ['atrapar', 'fånga'], ['los limones', 'citronerna'], ['que', 'som'], ['se van rodando.', 'rullar iväg']],
+      },
+      {
+        sv: [['Sedan', 'después'], ['öppnar', 'abre'], ['hon', 'ella'], ['sin röda tygväska.', 'su bolso rojo de tela']],
+        es: [['Después', 'sedan'], ['abre', 'öppnar hon'], ['su bolso', 'sin väska'], ['rojo', 'röda'], ['de tela.', 'av tyg']],
+      },
+      {
+        sv: [['”Här', 'aquí'], ['ryms', 'caben'], ['alla.”', 'todos']],
+        es: [['“Aquí', 'här'], ['caben', 'får plats'], ['todos.”', 'alla']],
+      },
+      {
+        sv: [['Säljaren', 'el vendedor'], ['ler', 'sonríe'], ['och', 'y'], ['lägger i', 'mete'], ['en citron till.', 'un limón más']],
+        es: [['El vendedor', 'säljaren'], ['sonríe', 'ler'], ['y', 'och'], ['mete', 'lägger i'], ['un limón', 'en citron'], ['más.', 'till']],
+      },
+    ],
+  },
+  {
+    id: 'lights-out', title: { sv: 'När strömmen gick', es: 'Cuando se cortó la luz' }, level: 'A little harder',
+    illustrations: [
+      { afterSentence: 3, alt: 'Dani watches his grandmother holding a candle beside an open kitchen drawer.' },
+      { afterSentence: 8, alt: 'The kitchen lamp is glowing again as Dani plays guitar and his grandmother sings.' },
+    ],
+    lines: [
+      {
+        sv: [['Dani', 'Dani'], ['och', 'y'], ['hans mormor', 'su abuela materna'], ['satt och fikade', 'estaban tomando once'], ['i köket.', 'en la cocina']],
+        es: [['Dani', 'Dani'], ['y', 'och'], ['su abuela', 'hans mormor'], ['estaban tomando once', 'satt och kvällsfikade'], ['en la cocina.', 'i köket']],
+      },
+      {
+        sv: [['Precis när', 'justo cuando'], ['han skulle', 'iba a'], ['sätta på', 'prender'], ['radion', 'la radio'], ['gick strömmen.', 'se cortó la luz']],
+        es: [['Justo cuando', 'precis när'], ['iba a', 'han skulle'], ['prender', 'sätta på'], ['la radio,', 'radion'], ['se cortó la luz.', 'gick strömmen']],
+      },
+      {
+        sv: [['Mormor', 'la abuela'], ['tog fram', 'sacó'], ['ett stearinljus', 'una vela'], ['ur', 'de'], ['lådan.', 'el cajón']],
+        es: [['La abuela', 'mormor'], ['sacó', 'tog fram'], ['una vela', 'ett stearinljus'], ['del cajón.', 'ur lådan']],
+      },
+      {
+        sv: [['”Kommer du ihåg', 'te acuerdas de'], ['sången', 'la canción'], ['som jag sjöng', 'que cantaba'], ['för dig', 'para ti'], ['när', 'cuando'], ['du var liten?”', 'eras chico']],
+        es: [['“¿Te acuerdas de', 'kommer du ihåg'], ['la canción', 'sången'], ['que te cantaba', 'som jag brukade sjunga för dig'], ['cuando', 'när'], ['eras chico?”', 'du var liten']],
+      },
+      {
+        sv: [['Dani', 'Dani'], ['hämtade', 'fue a buscar'], ['gitarren', 'la guitarra'], ['och', 'y'], ['provade', 'probó'], ['några ackord.', 'unos acordes']],
+        es: [['Dani', 'Dani'], ['fue a buscar', 'gick och hämtade'], ['la guitarra', 'gitarren'], ['y', 'och'], ['probó', 'provade'], ['unos acordes.', 'några ackord']],
+      },
+      {
+        sv: [['Efter', 'después de'], ['ett par', 'un par de'], ['felaktiga toner', 'notas equivocadas'], ['hittade han', 'encontró'], ['melodin.', 'la melodía']],
+        es: [['Después de', 'efter'], ['un par de', 'ett par'], ['notas', 'toner'], ['equivocadas,', 'felaktiga'], ['encontró', 'hittade han'], ['la melodía.', 'melodin']],
+      },
+      {
+        sv: [['När', 'cuando'], ['strömmen kom tillbaka', 'volvió la luz'], ['sträckte han sig', 'estiró la mano'], ['efter radion.', 'hacia la radio']],
+        es: [['Cuando', 'när'], ['volvió la luz,', 'strömmen kom tillbaka'], ['estiró la mano', 'sträckte han ut handen'], ['hacia', 'mot'], ['la radio.', 'radion']],
+      },
+      {
+        sv: [['”En vers till”,', 'una estrofa más'], ['sa', 'dijo'], ['mormor', 'la abuela'], ['och', 'y'], ['började', 'empezó a'], ['sjunga.', 'cantar']],
+        es: [['“Una estrofa', 'en vers'], ['más”,', 'till'], ['dijo', 'sa'], ['la abuela', 'mormor'], ['y', 'och'], ['empezó a', 'började'], ['cantar.', 'sjunga']],
+      },
+    ],
+  },
+  {
+    id: 'old-photo', title: { sv: 'Den blå dörren', es: 'La puerta azul' }, level: 'A little harder',
+    illustrations: [
+      { afterSentence: 3, alt: 'Elisa holds a faded photograph of two young girls sitting side by side on stone steps.' },
+      { afterSentence: 8, alt: 'Her aunt sits on the steps by the blue door, smiling as Elisa takes her picture.' },
+    ],
+    lines: [
+      {
+        sv: [['När', 'cuando'], ['Elisa', 'Elisa'], ['hjälpte', 'ayudaba a'], ['sin moster', 'su tía materna'], ['att flytta', 'a mudarse'], ['hittade hon', 'encontró'], ['ett gammalt foto.', 'una foto antigua']],
+        es: [['Mientras', 'medan'], ['Elisa', 'Elisa'], ['ayudaba', 'hjälpte'], ['a su tía', 'sin moster'], ['a mudarse,', 'att flytta'], ['encontró', 'hittade hon'], ['una foto antigua.', 'ett gammalt foto']],
+      },
+      {
+        sv: [['Två flickor', 'dos niñas'], ['satt', 'estaban sentadas'], ['på en trappa', 'en una escalera'], ['bredvid', 'junto a'], ['en trädörr.', 'una puerta de madera']],
+        es: [['Dos niñas', 'två flickor'], ['estaban sentadas', 'satt'], ['en una escalera', 'på en trappa'], ['junto a', 'bredvid'], ['una puerta', 'en dörr'], ['de madera.', 'av trä']],
+      },
+      {
+        sv: [['”Du', 'tú'], ['är', 'eres'], ['flickan', 'la niña'], ['till vänster,', 'de la izquierda'], ['eller hur?”', '¿cierto?']],
+        es: [['“Tú', 'du'], ['eres', 'är'], ['la niña', 'flickan'], ['de la izquierda,', 'till vänster'], ['¿cierto?”', 'eller hur?']],
+      },
+      {
+        sv: [['”Nej,', 'no'], ['det', 'esa'], ['är', 'es'], ['din mamma.', 'tu mamá']],
+        es: [['“No,', 'nej'], ['esa', 'det (flickan där)'], ['es', 'är'], ['tu mamá.', 'din mamma']],
+      },
+      {
+        sv: [['Jag', 'yo'], ['är', 'soy'], ['hon', 'la niña'], ['med flätorna”,', 'de las trenzas'], ['svarade', 'respondió'], ['mostern.', 'su tía']],
+        es: [['Yo', 'jag'], ['soy', 'är'], ['la de las trenzas”,', 'hon med flätorna'], ['respondió', 'svarade'], ['su tía.', 'hennes moster']],
+      },
+      {
+        sv: [['Nästa dag', 'al día siguiente'], ['gick de', 'fueron'], ['tillsammans', 'juntas'], ['för att leta efter', 'a buscar'], ['trappan.', 'la escalera']],
+        es: [['Al día siguiente', 'nästa dag'], ['fueron juntas', 'gick de tillsammans'], ['a buscar', 'för att leta efter'], ['la escalera.', 'trappan']],
+      },
+      {
+        sv: [['Dörren', 'la puerta'], ['var', 'estaba'], ['blå', 'azul'], ['nu,', 'ahora'], ['men', 'pero'], ['trappstegen', 'los peldaños'], ['såg likadana ut.', 'se veían iguales']],
+        es: [['Ahora', 'nu'], ['la puerta', 'dörren'], ['estaba pintada', 'var målad'], ['de azul,', 'blå'], ['pero', 'men'], ['los peldaños', 'trappstegen'], ['se veían iguales.', 'såg likadana ut']],
+      },
+      {
+        sv: [['Mostern', 'su tía'], ['satte sig', 'se sentó'], ['på sin gamla plats', 'en el mismo lugar de antes'], ['och', 'y'], ['Elisa', 'Elisa'], ['tog', 'sacó'], ['en ny bild.', 'una foto nueva']],
+        es: [['Su tía', 'hennes moster'], ['se sentó', 'satte sig'], ['en el mismo lugar', 'på samma plats'], ['de antes', 'som förr'], ['y', 'och'], ['Elisa', 'Elisa'], ['sacó', 'tog'], ['una foto nueva.', 'en ny bild']],
+      },
+    ],
+  },
+  {
     id: 'the-bag', title: { sv: 'Väskan', es: 'El bolso' }, level: 'Easy',
     illustrations: [
       { afterSentence: 4, alt: 'Red shoes sit under the kitchen chair in a patch of sunlight.' },
