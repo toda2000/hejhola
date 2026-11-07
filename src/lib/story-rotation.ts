@@ -1,11 +1,11 @@
 import { storyConversations } from '../content/story-conversations.ts'
+import { stories } from '../content/stories.ts'
 import type { LearningProgress } from './learning'
 import type { Language } from './types'
 
 export type StoryChoice = { id: string; startedAt: string }
 export type StoryLevel = 'Easy' | 'A little harder'
-const easy = new Set(['after-work', 'the-bag', 'last-roll', 'one-more-lemon'])
-export const storyLevel = (id: string): StoryLevel => easy.has(id) ? 'Easy' : 'A little harder'
+export const storyLevel = (id: string): StoryLevel => stories.find(s => s.id === id)?.level ?? 'Easy'
 export const journeyKey = (user: string, language: Language) => `hejhola-story-journey:${user}:${language}`
 export function readStoryChoice(user: string, language: Language): StoryChoice | null {
   try {

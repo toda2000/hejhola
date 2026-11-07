@@ -13,7 +13,7 @@ THESIS: Today invites the learner into one illustrated scene, then connects read
 
 OWN-WORLD: Extend HejHola's existing teal-green controls, white app shell and warm painted story art. Serif story titles belong to the established reader; navigation and controls retain the app's sans-serif. No new or regenerated character artwork.
 
-STORY: Read with free translations, join an AI character after the ending, keep an actual phrase. The character waits for the learner rather than testing comprehension. All eight stories work in Swedish and Chilean Spanish.
+STORY: Read with free translations, join an AI character after the ending, keep an actual phrase. The character waits for the learner rather than testing comprehension. All eleven stories work in Swedish and Chilean Spanish.
 
 FIRST VIEWPORT: Greeting, story headline and difficulty selector, then a large existing scene beside its invitation and primary Start/Continue action. On phones the artwork sits above the invitation. Read/Join/Keep describe the path below; ordinary practice remains accessible. Signature interaction: the story's last illustrated scene becomes the doorway to talking with its character. No decorative animation; retain visible stable content and native navigation.
 

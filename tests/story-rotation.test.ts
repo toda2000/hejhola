@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseStory, journeyKey } from '../src/lib/story-rotation.ts'
+import { chooseStory, journeyKey, storyLevel } from '../src/lib/story-rotation.ts'
 import { storyConversations, storyScenario } from '../src/content/story-conversations.ts'
+import { stories } from '../src/content/stories.ts'
+import { existsSync } from 'node:fs'
 import type { LearningProgress } from '../src/lib/learning'
 
 const progress = (id: string, language: 'sv' | 'es', done = false, kind: 'story' | 'speaking' = 'story'): LearningProgress => ({
@@ -11,8 +13,9 @@ const progress = (id: string, language: 'sv' | 'es', done = false, kind: 'story'
 test('rotation changes daily, uses every story at each level and stays stable on reload', () => {
   for (const language of ['sv', 'es'] as const) {
     for (const level of ['Easy', 'A little harder'] as const) {
-      const ids = new Set(Array.from({ length: 4 }, (_, i) => chooseStory([], language, `2026-11-${7+i}`, level, null).id))
-      assert.equal(ids.size, 4)
+      const count = stories.filter(s => s.level === level).length
+      const ids = new Set(Array.from({ length: count }, (_, i) => chooseStory([], language, `2026-11-${7+i}`, level, null).id))
+      assert.equal(ids.size, count)
       assert.deepEqual(chooseStory([], language, '2026-11-7', level, null), chooseStory([], language, '2026-11-7', level, null))
     }
   }
@@ -34,13 +37,16 @@ test('language history, account selections and difficulty never leak into one an
   assert.notEqual(journeyKey('wife', 'sv'), journeyKey('wife', 'es'))
 })
 test('unread stories come first and the finished library still rotates', () => {
-  const rows = ['the-bag', 'last-roll', 'one-more-lemon'].map(id => progress(id, 'es', true))
+  const rows = stories.filter(s => s.id !== 'after-work' && s.level === 'Easy').map(s => progress(s.id, 'es', true))
   assert.equal(chooseStory(rows, 'es', '2026-11-8', 'Easy', null).id, 'after-work')
   const all = storyConversations.flatMap(s => [progress(s.id, 'es', true), progress('story-' + s.id, 'es', true, 'speaking')])
   assert.notEqual(chooseStory(all, 'es', '2026-11-8', 'Easy', { id: 'after-work', startedAt: '2026-11-06' }).id, 'after-work')
 })
-test('all eight story continuations exist in both languages and invalid IDs stay rejected', () => {
-  assert.equal(storyConversations.length, 8)
+test('every published story has one continuation in both languages and invalid IDs stay rejected', () => {
+  assert.equal(stories.length, 11)
+  assert.equal(new Set(stories.map(s => s.id)).size, stories.length)
+  assert.equal(new Set(storyConversations.map(s => s.id)).size, storyConversations.length)
+  assert.deepEqual(storyConversations.map(s => s.id).sort(), stories.map(s => s.id).sort())
   for (const story of storyConversations) for (const language of ['sv', 'es'] as const) {
     const scenario = storyScenario('story-' + story.id, language)!
     assert(scenario.instructions.includes(story.greeting[language]))
@@ -48,4 +54,24 @@ test('all eight story continuations exist in both languages and invalid IDs stay
   }
   assert.equal(storyScenario('story-invented', 'es'), undefined)
   assert.equal(storyScenario('after-work', 'es'), undefined)
+})
+
+test('every story has complete paired lookups, matching rotation level and existing illustration files', () => {
+  for (const story of stories) {
+    assert.equal(storyLevel(story.id), story.level)
+    assert(story.lines.length >= 6)
+    assert(existsSync(new URL(`../public/story-art/${story.id}/cover.webp`, import.meta.url)), story.id + ' cover')
+    for (const picture of story.illustrations) {
+      assert(picture.afterSentence > 0 && picture.afterSentence <= story.lines.length)
+      assert(picture.alt.length > 10)
+      assert(existsSync(new URL(`../public/story-art/${story.id}/sentence-${picture.afterSentence}.webp`, import.meta.url)), story.id + ' scene')
+    }
+    for (const language of ['sv', 'es'] as const) {
+      assert(story.title[language].trim())
+      for (const line of story.lines) {
+        assert(line[language].length > 0)
+        for (const [word, meaning] of line[language]) assert(word.trim() && meaning.trim(), story.id + ': empty lookup')
+      }
+    }
+  }
 })

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chooseBakeryPhrase, chooseSpeakingPhrase, conversationPhrases } from '../src/lib/bakery-phrase.ts'
 import bakery from '../netlify/functions/bakery.mjs'
+import { storyConversations } from '../src/content/story-conversations.ts'
 
 test('recap selects the actual order and never fabricates an empty-session phrase', () => {
   assert.equal(chooseBakeryPhrase([]), null)
@@ -91,7 +92,7 @@ test('the paid call is gated by server-verified household auth', async t => {
   assert.match(prompts[6], /Swedish from Sweden/)
   assert.match(prompts[7], /Chilean Spanish/)
   assert.equal(paidCalls, 8)
-  for (const language of ['sv', 'es']) for (const id of ['after-work', 'the-bag', 'last-roll', 'one-more-lemon', 'lights-out', 'old-photo', 'umbrella', 'last-bus']) {
+  for (const language of ['sv', 'es']) for (const { id } of storyConversations) {
     assert.equal((await bakery(offer('', 'story-' + id, language))).status, 401)
     assert.equal((await bakery(offer('Bearer signed-in', 'story-' + id, language))).status, 200)
     const prompt = prompts.at(-1)!
@@ -100,9 +101,9 @@ test('the paid call is gated by server-verified household auth', async t => {
     assert.match(prompt, /STOP for a full turn/)
     assert.doesNotMatch(prompt, /End the purchase naturally|before advancing the sale/)
   }
-  assert.equal(paidCalls, 24)
+  assert.equal(paidCalls, 8 + 2 * storyConversations.length)
   assert.equal((await bakery(offer('Bearer signed-in', 'story-invented'))).status, 400)
-  assert.equal(paidCalls, 24)
+  assert.equal(paidCalls, 8 + 2 * storyConversations.length)
 })
 
 test('café and market recaps preserve what the learner said', () => {

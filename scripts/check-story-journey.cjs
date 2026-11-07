@@ -69,12 +69,12 @@ const root = process.argv[2] || 'http://127.0.0.1:5195'
       console.log(language,'PASS: desktop/mobile, difficulty, stable selection, reading resume, story handoff, language, explicit voice gate, next story after completion')
     }
     if (process.argv[2]) {
-      for (const language of ['sv','es']) for (const id of ['after-work','the-bag','last-roll','one-more-lemon','lights-out','old-photo','umbrella','last-bus']) {
+      for (const language of ['sv','es']) for (const id of ['after-work','the-bag','last-roll','one-more-lemon','lights-out','old-photo','umbrella','last-bus','park-picnic','red-kite','neighbours-plant']) {
         const response = await fetch(root+'/.netlify/functions/bakery?scenario=story-'+id+'&language='+language,
           {method:'POST',headers:{'content-type':'application/sdp'},body:'v=0'})
         assert.equal(response.status,401,language+': '+id+' must exist and require sign-in')
       }
-      console.log('PASS: all 16 deployed story voice routes exist and require sign-in')
+      console.log('PASS: all 22 deployed story voice routes exist and require sign-in')
     }
   } finally { await browser?.close();if (server) server.kill() }
 })().catch(e=>{console.error(e);process.exitCode=1})

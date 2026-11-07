@@ -16,7 +16,7 @@ const root = process.argv[2] || 'http://127.0.0.1:5194'
     await page.goto(root+'/?demo=sv')
     await page.getByRole('link',{name:'Choose another story',exact:true}).click()
     await page.locator('.story-library li').first().waitFor()
-    assert.equal(await page.locator('.story-library li').count(),8)
+    assert.equal(await page.locator('.story-library li').count(),11)
     await page.getByLabel('Read in').selectOption('es')
     await page.getByRole('link',{name:/Después del trabajo/}).click()
     await page.getByRole('heading',{name:'Después del trabajo',exact:true}).waitFor()

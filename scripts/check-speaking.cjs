@@ -216,7 +216,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     await seen('A phrase from your conversation')
     assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
     await page.route('**/.netlify/functions/interpreter',route=>route.fulfill({json:{source:language,translation:freeMeanings[0]}}))
-    for(const [id,partner] of [['after-work','Tomás'],['lights-out','Dani']]) {
+    for(const [id,partner] of [['after-work','Tomás'],['lights-out','Dani'],['park-picnic','Camila'],['red-kite','Nico'],['neighbours-plant','Rosa']]) {
       await page.goto(root+'/practice/speaking/story-'+id+'?language='+language)
       await page.getByRole('heading',{name:'Talk to '+partner,exact:true}).first().waitFor()
       await click('Start conversation')
@@ -259,7 +259,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     await page.getByRole('link',{name:'Start review',exact:true}).click()
     await page.getByRole('button',{name:'Show answer'}).waitFor()
     console.log('90-day gap, flashcards in round:',await page.locator('.round-progress').getAttribute('aria-valuemax'))
-    assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market','free','free','story-after-work','story-lights-out']); assert.equal(activities.length,6); assert.equal(calls,10); assert.deepEqual(errors,[])
+    assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market','free','free','story-after-work','story-lights-out','story-park-picnic','story-red-kite','story-neighbours-plant']); assert.equal(activities.length,9); assert.equal(calls,13); assert.deepEqual(errors,[])
     console.log(language, 'PASS: home/Practice entries, all scenarios, language routing, demo guard, denied mic, retry, loopback audio, end, phrase translation, saved language pair after reload, Swedish/Spanish review, XP language, route cleanup.')
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})
