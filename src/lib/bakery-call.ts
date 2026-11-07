@@ -1,4 +1,5 @@
 import { speakingScenarios } from '../content/speaking-scenarios'
+import type { Language } from './types'
 export type Turn = { speaker: 'Baker' | 'Barista' | 'Vendor' | 'You'; text: string }
 type CallEvents = {
   status: (message: string) => void
@@ -10,7 +11,7 @@ type CallEvents = {
 
 // Allocate resources only inside this explicit Start action. close() also invalidates
 // pending getUserMedia and token requests which cannot themselves be cancelled.
-export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery') {
+export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery', language: Language = 'es') {
   const partner = speakingScenarios.find(s => s.id === scenarioId)?.role ?? 'Baker'
   const abort = new AbortController()
   let stream: MediaStream | undefined
@@ -116,7 +117,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       const offer = await peer.createOffer()
       await peer.setLocalDescription(offer)
       if (closed) return
-      const result = await fetch('/.netlify/functions/bakery?scenario=' + encodeURIComponent(scenarioId), {
+      const result = await fetch('/.netlify/functions/bakery?scenario=' + encodeURIComponent(scenarioId) + '&language=' + language, {
         method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/sdp' },
         body: offer.sdp, signal: abort.signal,
       })

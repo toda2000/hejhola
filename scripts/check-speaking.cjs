@@ -3,6 +3,12 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const user = { id: '10000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'learner@example.invalid' }
 const root = 'http://127.0.0.1:5193'
+const language = process.argv[2] || 'es'
+assert(['sv','es'].includes(language))
+const swedish = language === 'sv'
+const order = swedish ? 'Jag skulle vilja ha fyra frallor, tack.' : 'Quiero cuatro marraquetas, por favor.'
+const recap = swedish ? order : 'Quiero cuatro marraquetas, por favor'
+const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fyra frallor, tack'
 ;(async () => {
   const browser = await chromium.launch({channel:'chrome', headless: true, args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
   try {
@@ -32,7 +38,7 @@ const root = 'http://127.0.0.1:5193'
         return media
       }
     }, {access_token:tok,refresh_token:'fake',token_type:'bearer',expires_at:exp,expires_in:3600,user})
-    const activities=[]; const db = {user_pack_state:[], learning_progress:[], packs:[],words:[],starred_words:[],profiles:[{id:user.id,target_language:'es',display_name:'Test',daily_goal:30}]}
+    const activities=[]; const db = {user_pack_state:[], learning_progress:[], packs:[],words:[],starred_words:[],profiles:[{id:user.id,target_language:language,display_name:'Test',daily_goal:30}]}
     let failSave=true
     await page.route('https://hejhola-test.invalid/**',async route=>{
       const req=route.request(), url=new URL(req.url()), table=url.pathname.split('/').at(-1)
@@ -54,9 +60,10 @@ const root = 'http://127.0.0.1:5193'
     const scenarios=[]; let calls=0,failCall=true
     await page.route('**/.netlify/functions/bakery*',async route=>{
       calls++; scenarios.push(new URL(route.request().url()).searchParams.get('scenario'))
+      assert.equal(new URL(route.request().url()).searchParams.get('language'),language)
       assert.equal(route.request().headers().authorization,'Bearer '+tok)
       if(failCall){failCall=false; return route.fulfill({status:503,json:{error:'Test connection failure'}})}
-    const answer=await page.evaluate(async ({offer,scenario})=>{
+    const answer=await page.evaluate(async ({offer,scenario,swedish})=>{
         window.partner?.close()
         const peer=new RTCPeerConnection(); window.partner=peer
         const ac=new AudioContext(), osc=ac.createOscillator(), dest=ac.createMediaStreamDestination()
@@ -64,7 +71,7 @@ const root = 'http://127.0.0.1:5193'
         peer.ondatachannel=({channel})=>{
           window.baker=channel
           channel.onmessage=({data})=>{if(JSON.parse(data).type==='response.create') {
-            const greeting={bakery:'¡Hola! ¿Qué te doy?',cafe:'¡Hola! ¿Qué te gustaría tomar?',market:'¡Hola! ¿Qué andas buscando?'}[scenario]
+            const greeting=(swedish ? {bakery:'Hej! Vad får det lov att vara?',cafe:'Hej! Vad vill du beställa?',market:'Hej! Vad vill du ha idag?'} : {bakery:'¡Hola! ¿Qué te doy?',cafe:'¡Hola! ¿Qué te gustaría tomar?',market:'¡Hola! ¿Qué andas buscando?'})[scenario]
             for(const e of [{type:'output_audio_buffer.started'},{type:'response.output_audio_transcript.done',transcript:greeting,response_id:'r1'},{type:'output_audio_buffer.stopped',response_id:'r1'}]) channel.send(JSON.stringify(e))
           }}
         }
@@ -73,14 +80,19 @@ const root = 'http://127.0.0.1:5193'
         await peer.setLocalDescription(await peer.createAnswer())
         if(peer.iceGatheringState!=='complete') await new Promise(resolve=>{peer.onicegatheringstatechange=()=>{if(peer.iceGatheringState==='complete') resolve()}})
         return peer.localDescription.sdp
-      },{offer:route.request().postData(),scenario:new URL(route.request().url()).searchParams.get('scenario')})
+      },{offer:route.request().postData(),scenario:new URL(route.request().url()).searchParams.get('scenario'),swedish})
       return route.fulfill({contentType:'application/sdp',body:answer})
     })
     const click = name=>page.getByRole('button',{name,exact:true}).click()
     const seen = t=>page.getByText(t,{exact:true}).first().waitFor()
+    await page.route('**/.netlify/functions/interpreter',route=>{
+      const args=route.request().postDataJSON()
+      assert.equal(args.pair[0],language)
+      return route.fulfill({json:{source:language,translation:swedish ? cue : 'Jag vill ha lite, tack.'}})
+    })
     await page.goto(root)
     await page.getByRole('link',{name:/Practice speaking/}).click()
-    await page.getByRole('link',{name:/At the bakery/}).click(); await seen('Order bread for teatime')
+    await page.getByRole('link',{name:/At the bakery/}).click(); await seen(swedish ? 'Buy bread for breakfast' : 'Order bread for teatime')
     assert.equal(calls,0)
     await page.screenshot({path:path.join(require('node:os').tmpdir(),'hejhola-bakery.png')})
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
@@ -96,22 +108,31 @@ const root = 'http://127.0.0.1:5193'
     await seen('Your turn · mic listening')
     await page.waitForFunction(()=>document.querySelector('audio').currentTime>0)
     await page.waitForFunction(()=>window.observedLock && !window.observedLock.released)
-    await page.evaluate(()=>window.baker.send(JSON.stringify({type:'conversation.item.input_audio_transcription.completed',transcript:'Quiero cuatro marraquetas, por favor.'})))
-    await page.locator('blockquote').filter({hasText:'Quiero cuatro marraquetas, por favor.'}).waitFor()
+    await page.evaluate(text=>window.baker.send(JSON.stringify({type:'conversation.item.input_audio_transcription.completed',transcript:text})),order)
+    await page.locator('blockquote').filter({hasText:order}).waitFor()
     await click('End session'); await seen('Conversation completed · 15 XP')
     await page.waitForFunction(()=>window.observedLock.released)
     assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
     assert.equal(await page.evaluate(()=>document.querySelector('audio').srcObject),null)
-    await seen('Quiero cuatro marraquetas, por favor')
+    await seen(recap)
+    if(swedish) {
+      await click('Translate to Spanish')
+      await page.waitForFunction(cue=>document.querySelector('#phrase-meaning').value===cue,cue)
+    }
     await click('Save phrase')
     await page.getByRole('alert').filter({hasText:'saving'}).waitFor()
     await click('Save phrase')
     await page.getByRole('link',{name:'Open collection'}).click()
     await page.reload()
-    await page.getByText(/Quiero cuatro marraquetas/).first().waitFor()
+    await page.getByText(recap,{exact:true}).first().waitFor()
+    assert.equal(db.words[0][language],recap)
+    assert.equal(db.words[0][swedish ? 'es' : 'sv'],cue)
     assert.equal(activities.length,1); assert.equal(activities[0].p_payload.content_id,'bakery'); assert.equal(db.user_pack_state[0].active,true); assert.equal(db.packs.length,1); assert.equal(db.words.length,1); assert.equal(db.starred_words.length,1)
     await page.goto(root+'/games/starred')
-    await seen('Jag vill ha fyra frallor, tack')
+    await seen(cue)
+    await page.getByRole('textbox',{name:swedish ? 'Answer in Swedish' : 'Answer in Spanish'}).fill(recap)
+    await click('Check')
+    await page.locator('.text-emerald-400').filter({hasText:recap}).waitFor()
     await page.goto(root+'/practice/speaking/cafe')
     await page.evaluate(()=>window.refuseLock=true)
     await click('Start conversation')
@@ -129,8 +150,7 @@ const root = 'http://127.0.0.1:5193'
     await seen('A phrase from your conversation')
     assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
     await page.clock.resume()
-    await page.route('**/.netlify/functions/interpreter',route=>route.fulfill({json:{source:'es',translation:'Jag vill ha lite, tack.'}}))
-    for(const [id,role,line] of [['cafe','Barista','Quiero un café con leche.'],['market','Vendor','Quisiera medio kilo de paltas.']]) {
+    for(const [id,role,line] of [['cafe','Barista',swedish ? 'Kan jag få en kaffe med mjölk?' : 'Quiero un café con leche.'],['market','Vendor',swedish ? 'Jag vill ha ett kilo äpplen.' : 'Quisiera medio kilo de paltas.']]) {
       await page.goto(root+'/practice/speaking/'+id)
       await click('Start conversation')
       await seen('Your turn · mic listening')
@@ -140,13 +160,16 @@ const root = 'http://127.0.0.1:5193'
       await click('End session')
       await seen('Conversation completed · 15 XP')
       await seen(line)
-      await click('Translate to Swedish')
-      await page.waitForFunction(()=>document.querySelector('#phrase-meaning').value==='Jag vill ha lite, tack.')
+      await click(swedish ? 'Translate to Spanish' : 'Translate to Swedish')
+      await page.waitForFunction(expected=>document.querySelector('#phrase-meaning').value===expected,swedish ? cue : 'Jag vill ha lite, tack.')
       await click('Save phrase')
       await seen('Saved to Speaking practice and starred for review.')
       assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
     }
-    await page.goto(root+'/practice/speaking/market?demo=es')
+    assert(activities.every(e=>e.p_payload.language===language))
+    await page.goto(root+'/practice')
+    await page.getByRole('link',{name:/Practice speaking/}).waitFor()
+    await page.goto(root+'/practice/speaking/market?demo='+language)
     await seen('Go to sign-in')
     assert.equal(await page.getByRole('button',{name:'Start conversation'}).count(),0)
     await page.evaluate(()=>{
@@ -164,6 +187,6 @@ const root = 'http://127.0.0.1:5193'
     await page.getByRole('button',{name:'Show answer'}).waitFor()
     console.log('90-day gap, flashcards in round:',await page.locator('.round-progress').getAttribute('aria-valuemax'))
     assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market']); assert.equal(activities.length,3); assert.equal(calls,6); assert.deepEqual(errors,[])
-    console.log('PASS: mobile home entry, demo guard, denied mic, failed call and retry, real loopback audio playback, actual data-channel events, end, retry partial save, reload Words, Saved words drill and route cleanup.')
+    console.log(language, 'PASS: home/Practice entries, all scenarios, language routing, demo guard, denied mic, retry, loopback audio, end, phrase translation, saved language pair after reload, Swedish/Spanish review, XP language, route cleanup.')
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

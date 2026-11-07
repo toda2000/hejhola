@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseBakeryPhrase } from '../src/lib/bakery-phrase.ts'
+import { chooseBakeryPhrase, chooseSpeakingPhrase } from '../src/lib/bakery-phrase.ts'
 import bakery from '../netlify/functions/bakery.mjs'
 
 test('recap selects the actual order and never fabricates an empty-session phrase', () => {
@@ -45,7 +45,7 @@ test('the paid call is gated by server-verified household auth', async t => {
     paidCalls++
     return new Response('sdp-answer', { status: 201 })
   })
-  const offer = (authorization: string, scenario = 'bakery') => new Request('https://app.invalid/.netlify/functions/bakery?scenario=' + scenario, {
+  const offer = (authorization: string, scenario = 'bakery', language = 'es') => new Request('https://app.invalid/.netlify/functions/bakery?scenario=' + scenario + '&language=' + language, {
     method: 'POST', headers: { authorization, 'content-type': 'application/sdp' }, body: 'v=0',
   })
   assert.equal((await bakery(offer(''))).status, 401)
@@ -68,10 +68,37 @@ test('the paid call is gated by server-verified household auth', async t => {
   }
   assert.equal((await bakery(offer('Bearer signed-in', 'invented'))).status, 400)
   assert.equal(paidCalls, 3)
+  for (const scenario of ['bakery', 'cafe', 'market']) assert.equal((await bakery(offer('Bearer signed-in', scenario, 'sv'))).status, 200)
+  for (const prompt of prompts.slice(3)) {
+    assert.match(prompt, /native Spanish speaker learning Swedish/)
+    assert.match(prompt, /Prata långsammare/)
+    assert.match(prompt, /full turn to try again/)
+    assert.match(prompt, /Swedish kronor/)
+    assert.doesNotMatch(prompt, /Chilean Spanish|marraquetas|pesos/)
+  }
+  assert.match(prompts[3], /Vad får det lov att vara/)
+  assert.match(prompts[4], /Vad vill du beställa/)
+  assert.match(prompts[5], /Vad vill du ha idag/)
+  assert.equal((await bakery(offer('Bearer signed-in', 'cafe', 'fr'))).status, 400)
+  assert.equal(paidCalls, 6)
 })
 
 test('café and market recaps preserve what the learner said', () => {
   for (const es of ['Quiero un café con leche.', 'Quisiera medio kilo de paltas.']) {
     assert.equal(chooseBakeryPhrase([{ speaker: 'You', text: es }])?.es, es)
   }
+})
+
+test('Swedish recaps preserve Swedish wording and never save Spanish help as Swedish', () => {
+  assert.equal(chooseSpeakingPhrase([], 'sv'), null)
+  assert.equal(chooseSpeakingPhrase([{ speaker: 'You', text: '¿Cómo se dice bread rolls?' }], 'sv'), null)
+  for (const sv of ['Jag skulle vilja ha två frallor.', 'Kan jag få en kaffe med mjölk?', 'Två äpplen, tack.', 'Prata långsammare, tack.']) {
+    assert.deepEqual(chooseSpeakingPhrase([
+      { speaker: 'Baker', text: 'Hej! Vad får det lov att vara?' },
+      { speaker: 'You', text: sv },
+      { speaker: 'Baker', text: 'Vill du ha något mer?' },
+    ], 'sv'), { sv, es: '' })
+  }
+  assert.deepEqual(chooseSpeakingPhrase([{speaker:'You',text:'Quiero cuatro marraquetas, por favor.'}], 'es'),
+    chooseBakeryPhrase([{speaker:'You',text:'Quiero cuatro marraquetas, por favor.'}]))
 })

@@ -1,6 +1,24 @@
 import type { Turn } from './bakery-call'
+import type { Language } from './types'
 
 export type Phrase = { es: string; sv: string }
+
+export function chooseSpeakingPhrase(turns: Turn[], language: Language): Phrase | null {
+  if (language === 'es') return chooseBakeryPhrase(turns)
+  let best: Phrase | null = null
+  let bestScore = -1
+  for (const { speaker, text } of turns) {
+    for (const raw of text.match(/[^.!?]+[.!?]?/gu) ?? []) {
+      const line = raw.trim()
+      // Save only recognisable Swedish turns, not Spanish/English requests for help.
+      if (!/^(?:hej[,!]?\s+)?(?:jag|kan (?:jag|du)|skulle|får jag|vad|vill du|hur mycket|det|en|ett|två|tre|fyra|prata|lite|tack)(?=\s|[,.!?]|$)/iu.test(line)
+        || /\b(?:cómo|como se dice|how|quiero|spanska|engelska)\b/iu.test(line)) continue
+      const score = (speaker === 'You' ? 10 : 0) + (/^(?:jag|kan jag|skulle|får jag)/iu.test(line) ? 2 : 0)
+      if (score >= bestScore) { best = { sv: line, es: '' }; bestScore = score }
+    }
+  }
+  return best
+}
 const quantities: Record<string, string> = { una: 'en', dos: 'två', tres: 'tre', cuatro: 'fyra', cinco: 'fem', seis: 'sex' }
 const expressions: [RegExp, string][] = [
   [/¿?cuánto (?:es|cuesta)\b\??/iu, 'Hur mycket kostar det?'],

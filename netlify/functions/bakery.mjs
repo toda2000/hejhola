@@ -1,4 +1,4 @@
-import { speakingScenarios } from '../../src/content/speaking-scenarios.ts'
+import { scenariosFor } from '../../src/content/speaking-scenarios.ts'
 // Netlify's Web Request handler. Audio travels directly between browser and OpenAI.
 const headers = { 'Cache-Control': 'no-store' }
 const problem = (status, error) => Response.json({ error }, { status, headers })
@@ -11,10 +11,24 @@ If asked “más lento, por favor” immediately repeat the last line much more 
 and keep the slower pace. Accept understandable mistakes. Clarify only if meaning is unclear.
 Speak only your assigned character’s part. Never invent a learner reply. End the purchase naturally.`
 
+const swedishInstructions = `
+The learner is a native Spanish speaker learning Swedish. Use natural, clear, gently paced Swedish from Sweden.
+Keep sentences short and beginner-friendly. Ask one question at a time.
+If the learner asks for help in Spanish or English, briefly explain in that language, model a short Swedish phrase,
+then STOP and give them a full turn to try again before continuing. Return to Swedish after helping.
+For example, if they ask “Jag vill ha en kaffe… ¿cómo se dice con leche?”, say “Se dice med mjölk. Jag vill ha en kaffe med mjölk.” Then wait.
+Translate the missing expression into Swedish directly; do not explain a Spanish expression by repeating the same Spanish expression.
+If asked “Prata långsammare, tack”, “Kan du prata långsammare?” or “más lento, por favor”, repeat the last line
+much more slowly with pauses and keep the slower pace. Accept understandable mistakes; clarify only when meaning is unclear.
+Speak only your assigned character’s part. Never invent a learner reply. End the purchase naturally.`
+
 export default async function bakery(request) {
   if (request.method !== 'POST') return problem(405, 'Use POST to start a conversation.')
-  const scenarioId = new URL(request.url).searchParams.get('scenario') || 'bakery'
-  const scenario = speakingScenarios.find(s => s.id === scenarioId)
+  const params = new URL(request.url).searchParams
+  const language = params.get('language') || 'es'
+  if (!['sv', 'es'].includes(language)) return problem(400, 'Choose Swedish or Spanish speaking practice.')
+  const scenarioId = params.get('scenario') || 'bakery'
+  const scenario = scenariosFor(language).find(s => s.id === scenarioId)
   if (!scenario) return problem(400, 'Choose an available speaking scenario.')
   const authorization = request.headers.get('authorization') || ''
   if (!/^Bearer [^\s]+$/.test(authorization)) return problem(401, 'Sign in to your household account.')
@@ -37,7 +51,7 @@ export default async function bakery(request) {
     const body = new FormData()
     body.set('sdp', offer)
     body.set('session', JSON.stringify({
-      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + instructions,
+      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + (language === 'sv' ? swedishInstructions : instructions),
       audio: {
         input: { turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
           transcription: { model: 'gpt-4o-mini-transcribe' } },

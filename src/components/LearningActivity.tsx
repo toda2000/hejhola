@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useLearningProgress } from '../lib/learning'
 import { stories } from '../content/stories'
-import { speakingScenarios } from '../content/speaking-scenarios'
+import { scenariosFor } from '../content/speaking-scenarios'
 
 export default function LearningActivity() {
   const { session } = useAuth()
@@ -17,7 +17,7 @@ function Activity({ user }: { user: string }) {
     <h2>Reading &amp; speaking</h2>
     {rows.slice(0, 4).map(row => {
       const story = row.kind === 'story' ? stories.find(s => s.id === row.content_id) : undefined
-      const scenario = row.kind === 'speaking' ? speakingScenarios.find(s => s.id === row.content_id) : undefined
+      const scenario = row.kind === 'speaking' ? scenariosFor(row.language).find(s => s.id === row.content_id) : undefined
       if (!story && !scenario) return null
       return <Link key={[row.kind, row.content_id, row.language].join(':')}
         to={story ? '/practice/stories/' + story.id + '?language=' + row.language : '/practice/speaking/' + scenario!.id}>

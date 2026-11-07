@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { speakingScenarios } from '../content/speaking-scenarios'
+import { scenariosFor } from '../content/speaking-scenarios'
 import type { SpeakingScenario } from '../content/speaking-scenarios'
 import { recordLearning } from '../lib/learning'
 import { interpreterRequest } from '../lib/interpreter'
@@ -10,26 +10,32 @@ import { Icon } from '../components/UI'
 import { bakeryCall } from '../lib/bakery-call'
 import { useScreenAwake } from '../lib/use-screen-awake'
 import type { Turn } from '../lib/bakery-call'
-import { chooseBakeryPhrase } from '../lib/bakery-phrase'
+import { chooseSpeakingPhrase } from '../lib/bakery-phrase'
+import type { Language } from '../lib/types'
 import { saveSpeakingPhrase } from '../lib/save-speaking-phrase'
 import { isDemo, supabase } from '../lib/supabase'
 
 export default function Speaking() {
   const { profile, session } = useAuth()
   const { scenarioId } = useParams()
-  if (!session || profile?.target_language !== 'es') return <Navigate to="/practice" replace />
+  if (!session || !profile?.target_language) return <Navigate to="/practice" replace />
+  const language = profile.target_language
+  const speakingScenarios = scenariosFor(language)
   if (!scenarioId) return <div className="studio-page">
     <Link to="/practice" className="text-link">Back to practice</Link>
-    <div className="page-heading"><div><h1>Practice speaking</h1><p>A three-minute conversation in Chilean Spanish. Choose where to go.</p></div></div>
+    <div className="page-heading"><div><h1>Practice speaking</h1><p>A three-minute conversation in {language === 'sv' ? 'Swedish' : 'Chilean Spanish'}. Choose where to go.</p></div></div>
     <div className="speaking-scenarios">{speakingScenarios.map(s => <Link key={s.id} to={'/practice/speaking/' + s.id}>
       <h2>{s.title}</h2><strong>{s.goal}</strong><p>{s.description}</p><span>3 minutes · Beginner friendly</span>
     </Link>)}</div>
   </div>
   const scenario = speakingScenarios.find(s => s.id === scenarioId)
-  return scenario ? <Conversation key={session.user.id + scenario.id} userId={session.user.id} scenario={scenario} /> : <Navigate to="/practice/speaking" replace />
+  return scenario ? <Conversation key={session.user.id + scenario.id + language} userId={session.user.id} scenario={scenario} language={language} /> : <Navigate to="/practice/speaking" replace />
 }
 
-function Conversation({ userId, scenario }: { userId: string; scenario: SpeakingScenario }) {
+function Conversation({ userId, scenario, language }: { userId: string; scenario: SpeakingScenario; language: Language }) {
+  const native = language === 'sv' ? 'es' : 'sv'
+  const languageName = language === 'sv' ? 'Swedish' : 'Spanish'
+  const nativeName = native === 'sv' ? 'Swedish' : 'Spanish'
   const audio = useRef<HTMLAudioElement>(null)
   const call = useRef<ReturnType<typeof bakeryCall> | null>(null)
   const turns = useRef<Turn[]>([])
@@ -52,19 +58,19 @@ function Conversation({ userId, scenario }: { userId: string; scenario: Speaking
     call.current.close()
     call.current = null
     const exchanged = turns.current.some(t => t.speaker === 'You') && turns.current.some(t => t.speaker !== 'You')
-    if (exchanged) recordLearning(userId, 'speaking', scenario.id, 'es', turns.current.length, true,
+    if (exchanged) recordLearning(userId, 'speaking', scenario.id, language, turns.current.length, true,
       startedAt.current ? (Date.now() - startedAt.current) / 1000 : 0)
     return exchanged
-  }, [userId, scenario.id])
+  }, [userId, scenario.id, language])
   const end = useCallback((message = '') => {
     if (!call.current) return
     setEarned(finish())
     setDeadline(0)
     setBlockedAudio(false)
-    setMeaning(chooseBakeryPhrase(turns.current)?.sv || '')
+    setMeaning(chooseSpeakingPhrase(turns.current, language)?.[native] || '')
     setError(message)
     setPhase(turns.current.length || !message ? 'done' : 'ready')
-  }, [finish])
+  }, [finish, language, native])
   useEffect(() => {
     const leave = () => end()
     const visibility = () => { if (document.hidden) leave() }
@@ -102,11 +108,11 @@ function Conversation({ userId, scenario }: { userId: string; scenario: Speaking
       status: setStatus, ended: end, started: () => { startedAt.current = Date.now(); setDeadline(Date.now() + 180000) },
       blockedAudio: () => setBlockedAudio(true),
       turn: turn => { turns.current.push(turn); setCaption(turn) },
-    }, scenario.id)
+    }, scenario.id, language)
     call.current = active
     void active.start()
   }
-  const phrase = phase === 'done' ? chooseBakeryPhrase(turns.current) : null
+  const phrase = phase === 'done' ? chooseSpeakingPhrase(turns.current, language) : null
   const [translating, setTranslating] = useState(false)
   async function translateMeaning() {
     if (!phrase) return
@@ -115,9 +121,10 @@ function Conversation({ userId, scenario }: { userId: string; scenario: Speaking
     translation.current = abort
     setTranslating(true)
     try {
-      const result = await interpreterRequest({ action: 'translate', pair: ['es', 'sv'], text: phrase.es,
+      const result = await interpreterRequest({ action: 'translate', pair: [language, native], text: phrase[language],
         context: turns.current.slice(-4).map(t => [t.text, '']) }, abort.signal)
-      if (!abort.signal.aborted && result.source === 'es') setMeaning(result.translation)
+      if (result.source !== language || typeof result.translation !== 'string' || !result.translation.trim()) throw new Error('Translation unavailable')
+      if (!abort.signal.aborted) setMeaning(result.translation)
     } catch { if (!abort.signal.aborted) setError('Could not translate. Try again or add the meaning yourself.') }
     finally { if (!abort.signal.aborted) setTranslating(false) }
   }
@@ -125,20 +132,20 @@ function Conversation({ userId, scenario }: { userId: string; scenario: Speaking
     if (!phrase || !meaning.trim() || saving || pack) return
     setSaving(true)
     setError('')
-    try { setPack(await saveSpeakingPhrase(userId, { ...phrase, sv: meaning })) }
+    try { setPack(await saveSpeakingPhrase(userId, { ...phrase, [native]: meaning })) }
     catch { setError('Could not finish saving. Keep this page open, reconnect and try Save phrase again.') }
     finally { setSaving(false) }
   }
   return <div className="studio-page bakery-page">
     <Link to="/practice/speaking" className="text-link">Choose a scenario</Link>
     <div className="page-heading"><div><h1>{scenario.title}</h1>
-      <p>Chilean Spanish · 3 minutes</p></div></div>
+      <p>{language === 'sv' ? 'Swedish' : 'Chilean Spanish'} · 3 minutes</p></div></div>
     <section className="settings-panel bakery-panel">
       {phase === 'ready' && <>
         <Icon name="chat" size={32} />
         <h2>{scenario.goal}</h2>
         <p>{scenario.description} The {scenario.role.toLowerCase()} will speak first.</p>
-        <p>Stuck on a word? Ask in Swedish or English. To slow things down, say <span lang="es">“Más lento, por favor.”</span></p>
+        <p>Stuck on a word? Ask in {nativeName} or English. To slow things down, say <span lang={language}>{language === 'sv' ? '“Prata långsammare, tack.”' : '“Más lento, por favor.”'}</span></p>
         {isDemo ? <p>Live voice needs a household sign-in. <a className="text-link" href="/?demo=off">Go to sign-in</a></p> :
           <><p>Starting connects your microphone to OpenAI and uses API credits. Leaving the page ends the call.</p>
           <button className="button primary" onClick={start}>{error ? 'Try again' : 'Start conversation'}</button></>}
@@ -158,15 +165,15 @@ function Conversation({ userId, scenario }: { userId: string; scenario: Speaking
         <SyncStatus />
         <h2>{phrase ? 'A phrase from your conversation' : 'Session ended'}</h2>
         {phrase ? <>
-          <blockquote lang="es">{phrase.es}</blockquote>
+          <blockquote lang={language}>{phrase[language]}</blockquote>
           {pack ? <><p role="status">Saved to Speaking practice and starred for review.</p>
             <Link className="button primary" to={'/packs/' + pack}>Open collection</Link>
             <Link className="text-link" to="/games/starred">Practise saved words</Link></> :
-            <><label htmlFor="phrase-meaning">Swedish meaning</label>
-            <input id="phrase-meaning" value={meaning} placeholder="Add a Swedish cue for review" onChange={e => setMeaning(e.target.value)} disabled={saving || translating} />
-            <button className="button secondary" disabled={saving || translating} onClick={() => void translateMeaning()}>{translating ? 'Translating…' : 'Translate to Swedish'}</button>
+            <><label htmlFor="phrase-meaning">{nativeName} meaning</label>
+            <input id="phrase-meaning" lang={native} value={meaning} placeholder={'Add a ' + nativeName + ' cue for review'} onChange={e => setMeaning(e.target.value)} disabled={saving || translating} />
+            <button className="button secondary" disabled={saving || translating} onClick={() => void translateMeaning()}>{translating ? 'Translating…' : 'Translate to ' + nativeName}</button>
             <button className="button primary" disabled={saving || !meaning.trim()} onClick={() => void save()}>{saving ? 'Saving…' : 'Save phrase'}</button></>}
-        </> : <p>No complete Spanish phrase came through before the call ended.</p>}
+        </> : <p>No complete {languageName} phrase came through before the call ended.</p>}
         <button className="button secondary" disabled={saving || translating} onClick={start}>Start another conversation</button>
       </>}
       {error && <p role="alert">{error}</p>}

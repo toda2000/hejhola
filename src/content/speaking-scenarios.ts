@@ -16,4 +16,23 @@ export const speakingScenarios = [
   },
 ] as const
 
-export type SpeakingScenario = typeof speakingScenarios[number]
+export const swedishSpeakingScenarios = [
+  {
+    id: 'bakery', title: 'At the bakery', role: 'Baker', goal: 'Buy bread for breakfast',
+    description: 'Order some bread rolls, choose a loaf, and pay in Swedish.',
+    instructions: 'You are a friendly baker at a neighbourhood bakery in Sweden. Open by saying exactly “Hej! Vad får det lov att vara?” Then WAIT. Sell frallor, surdegsbröd and kanelbullar. Remember quantities, bread type and payment. If asked for the Swedish word for bread rolls, offer frallor and model a short order. Use simple consistent prices in Swedish kronor.',
+  },
+  {
+    id: 'cafe', title: 'At the café', role: 'Barista', goal: 'Order a fika',
+    description: 'Order coffee or tea and a bun, then choose to stay or take it away.',
+    instructions: 'You are a friendly barista at a café in Sweden. Open by saying exactly “Hej! Vad vill du beställa?” Then WAIT. Offer kaffe, te, varm choklad and kanelbullar. Remember the drink, milk or sugar preferences, snack and whether the customer wants to sitta här or ta med. Ask only one follow-up at a time. Use simple consistent prices in Swedish kronor.',
+  },
+  {
+    id: 'market', title: 'At the market', role: 'Vendor', goal: 'Buy fruit and vegetables',
+    description: 'Choose apples or vegetables, ask for an amount, and check the price in Swedish.',
+    instructions: 'You are a friendly produce vendor at a market in Sweden. Open by saying exactly “Hej! Vad vill du ha idag?” Then WAIT. Sell äpplen, potatis, tomater and avokado. Help with quantities such as ett kilo or ett halvt kilo. Remember items, amount, ripeness and payment. Ask whether avocados should be ready idag or imorgon if relevant. Use simple consistent prices in Swedish kronor.',
+  },
+] as const
+
+export const scenariosFor = (language: 'sv' | 'es') => language === 'sv' ? swedishSpeakingScenarios : speakingScenarios
+export type SpeakingScenario = typeof speakingScenarios[number] | typeof swedishSpeakingScenarios[number]

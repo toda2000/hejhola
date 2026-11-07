@@ -121,13 +121,11 @@ export default function Home() {
       </div>
       {error && <ErrorNotice message={error} retry={() => void load()} />}
       <LearningActivity />
-      {target === 'es' && (
-        <Link className="exercise-row bakery-entry" to="/practice/speaking">
-          <span className="exercise-icon"><Icon name="chat" /></span>
-          <span><strong>Practice speaking</strong><small>Bakery, café or market · 3 minutes</small></span>
-          <Icon name="chevron" size={18} />
-        </Link>
-      )}
+      <Link className="exercise-row bakery-entry" to="/practice/speaking">
+        <span className="exercise-icon"><Icon name="chat" /></span>
+        <span><strong>Practice speaking</strong><small>Bakery, café or market · 3 minutes</small></span>
+        <Icon name="chevron" size={18} />
+      </Link>
       <Link className="exercise-row bakery-entry" to="/practice/interpreter">
         <span className="exercise-icon"><Icon name="chat" /></span>
         <span><strong>Live Interpreter</strong><small>Share a phone for two-way captions</small></span>
