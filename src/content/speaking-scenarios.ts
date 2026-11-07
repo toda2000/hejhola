@@ -1,3 +1,5 @@
+import { storyScenario } from './story-conversations.ts'
+
 export const speakingScenarios = [
   {
     id: 'free', title: 'Free conversation', role: 'Partner', goal: 'Talk about anything',
@@ -45,5 +47,7 @@ export const swedishSpeakingScenarios = [
 ] as const
 
 export const scenariosFor = (language: 'sv' | 'es') => language === 'sv' ? swedishSpeakingScenarios : speakingScenarios
-export type SpeakingScenario = typeof speakingScenarios[number] | typeof swedishSpeakingScenarios[number]
+export type SpeakingScenario = { id: string; title: string; role: string; goal: string; description: string; instructions: string }
+export const findScenario = (id: string, language: 'sv' | 'es'): SpeakingScenario | undefined =>
+  scenariosFor(language).find(s => s.id === id) ?? storyScenario(id, language)
 export const speakingDuration = (id: string) => id === 'free' ? 600 : 180

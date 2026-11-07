@@ -36,7 +36,7 @@ export function useLearningProgress(user: string) {
     const index = rows.findIndex(r => r.kind === pending.kind && r.content_id === pending.content_id && r.language === pending.language)
     const old = rows[index]
     const merged = { ...pending, position: Math.max(old?.position ?? 0, pending.position),
-      completed_at: old?.completed_at || (pending.complete ? pending.updated_at : null) }
+      completed_at: pending.complete && (!old?.completed_at || pending.updated_at > old.completed_at) ? pending.updated_at : old?.completed_at ?? null }
     if (index < 0) rows.push(merged)
     else rows[index] = merged
   }

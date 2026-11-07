@@ -10,31 +10,10 @@ import type { UserStats } from '../lib/stats'
 import { errorMessage } from '../lib/data'
 import { speak, useVoiceAvailable } from '../lib/tts'
 import { ErrorNotice, Icon, Loading } from '../components/UI'
-import { Mascot, useMascotKind } from '../components/Mascot'
+import StoryJourney from '../components/StoryJourney'
 import type { Pack, Word } from '../lib/types'
 
-const shortcuts = [
-  {
-    to: '/games/type',
-    title: 'Find the words',
-    text: 'Recall a word without hints',
-    icon: 'write',
-  },
-  {
-    to: '/games/hear',
-    title: 'Tune your ear',
-    text: 'Match a spoken word to its meaning',
-    icon: 'audio',
-  },
-  {
-    to: '/games/builder',
-    title: 'Put it together',
-    text: 'Practise word order in everyday phrases',
-    icon: 'chat',
-  },
-]
 export default function Home() {
-  const mascot = useMascotKind()
   const { session, profile } = useAuth()
   const userId = session?.user.id
   const dailyGoal = profile?.daily_goal
@@ -97,7 +76,6 @@ export default function Home() {
     <div className="dashboard">
       <div className="trail-greeting">
         <div>
-          <p className="page-kicker">A LITTLE PRACTICE, EVERY DAY</p>
           <h1>
             {target === 'sv' ? 'Hej' : 'Hola'}, {profile?.display_name}.
           </h1>
@@ -120,148 +98,21 @@ export default function Home() {
         </div>
       </div>
       {error && <ErrorNotice message={error} retry={() => void load()} />}
-      <LearningActivity />
-      <Link className="exercise-row bakery-entry" to="/practice/speaking">
-        <span className="exercise-icon"><Icon name="chat" /></span>
-        <span><strong>Practice speaking</strong><small>Chat freely or try an everyday scenario</small></span>
-        <Icon name="chevron" size={18} />
-      </Link>
-      <Link className="exercise-row bakery-entry" to="/practice/interpreter">
-        <span className="exercise-icon"><Icon name="chat" /></span>
-        <span><strong>Live Interpreter</strong><small>Share a phone for two-way captions</small></span>
-        <Icon name="chevron" size={18} />
-      </Link>
-      <Link className="exercise-row bakery-entry" to="/practice/stories">
-        <span className="exercise-icon"><Icon name="words" /></span>
-        <span><strong>Stories</strong><small>Choose a short read with free translations</small></span>
-        <Icon name="chevron" size={18} />
-      </Link>
+      {userId && <StoryJourney key={userId + target} user={userId} language={target} />}
+      <nav className="journey-shortcuts" aria-label="More ways to practise">
+        <Link to="/practice/speaking/free"><Icon name="chat" size={19} />Just talk</Link>
+        <Link to="/flashcards"><Icon name="words" size={19} />Review words</Link>
+        <Link to="/practice/interpreter"><Icon name="together" size={19} />Live Interpreter</Link>
+        <Link to="/practice">All practice <Icon name="arrow" size={16} /></Link>
+      </nav>
       <div className="trail-layout">
         <div className="trail-main">
-          <section className="daily-trail" aria-labelledby="trail-heading">
-            <div className="trail-banner">
-              <div>
-                <span className="trail-eyebrow">
-                  TODAY'S TRAIL · {language.toUpperCase()}
-                </span>
-                <h2 id="trail-heading">Small steps. Stronger words.</h2>
-                <p>
-                  {loading
-                    ? 'Getting your words ready…'
-                    : error
-                      ? 'Try again to load your review.'
-                      : ready
-                        ? 'Start with your review, then try a different skill.'
-                        : data?.word
-                          ? 'Review is clear. Keep going with a little extra practice.'
-                          : 'Choose a word collection to get started.'}
-                </p>
-              </div>
-              <span className="banner-book">
-                <Icon name="words" size={32} />
-              </span>
-            </div>
-            <div className="trail-meta">
-              <span>
-                <span className="tiny-dot" />
-                {data?.due ?? '—'} due for review
-              </span>
-              <span>
-                <Icon name="bolt" size={15} />
-                {data?.fresh ?? '—'} new words
-              </span>
-              <span>
-                <Icon name="clock" size={15} />
-                At your own pace
-              </span>
-            </div>
-            <div className="learning-path">
-              <svg
-                className="path-connector"
-                viewBox="0 0 480 600"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M216 72 C216 135 306 110 306 218 S156 292 156 363 S216 427 216 510" />
-              </svg>
-              <div className="path-coach">
-                <Mascot kind={mascot} pose="idle" size={112} />
-                <span>You’ve got this!</span>
-              </div>
-              <div className="path-step review-step">
-                <span className="start-bubble">
-                  {loading ? 'LOADING' : ready ? 'START HERE' : 'KEEP GOING'}
-                </span>
-                {loading || error ? (
-                  <button
-                    className="lesson-node green"
-                    disabled
-                    aria-label="Review unavailable"
-                  >
-                    <Icon name="star" size={35} />
-                  </button>
-                ) : (
-                  <Link
-                    className="lesson-node green"
-                    to={
-                      ready
-                        ? '/flashcards'
-                        : data?.word
-                          ? '/games/type'
-                          : '/packs'
-                    }
-                    aria-label={
-                      ready
-                        ? 'Start review'
-                        : data?.word
-                          ? 'Extra practice'
-                          : 'Choose a collection'
-                    }
-                  >
-                    <Icon
-                      name={ready ? 'star' : data?.word ? 'check' : 'words'}
-                      size={35}
-                    />
-                  </Link>
-                )}
-                <h3>
-                  {ready || loading || error
-                    ? 'Review & remember'
-                    : data?.word
-                      ? 'Extra practice'
-                      : 'Choose your words'}
-                </h3>
-                <p>
-                  {ready
-                    ? 'Your words, right when you need them.'
-                    : data?.word
-                      ? 'Your review queue is clear.'
-                      : 'Activate a collection to start.'}
-                </p>
-              </div>
-              {shortcuts.map((item, index) => (
-                <div className={'path-step step-' + index} key={item.to}>
-                  <Link
-                    to={item.to}
-                    className={
-                      'lesson-node ' + ['blue', 'purple', 'orange'][index]
-                    }
-                    aria-label={item.title}
-                  >
-                    <Icon name={item.icon} size={32} />
-                  </Link>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </div>
-              ))}
-            </div>
-            <div className="trail-footer">
-              <span>Mix it up. Every skill is open.</span>
-              <Link to="/practice">
-                Explore exercises <Icon name="arrow" size={17} />
-              </Link>
-            </div>
+          <section className="journey-review" aria-labelledby="review-heading">
+            <div><h2 id="review-heading">Keep your words close.</h2>
+              <p>{loading ? 'Getting your words ready…' : `${data?.due ?? 0} due for review · ${data?.fresh ?? 0} new words`}</p></div>
+            <Link className="button secondary" to={ready ? '/flashcards' : '/packs'}>{ready ? 'Start review' : 'Choose a collection'}</Link>
           </section>
+          <LearningActivity />
           <section className="collection-section">
             <div className="section-heading">
               <h2>Your word collections</h2>

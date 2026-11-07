@@ -14,7 +14,7 @@ const root = process.argv[2] || 'http://127.0.0.1:5194'
     const errors=[]; page.on('pageerror',e=>errors.push(e.message))
     const data=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('hejhola-demo-data-v1')))
     await page.goto(root+'/?demo=sv')
-    await page.getByRole('link',{name:/Stories Choose/}).click()
+    await page.getByRole('link',{name:'Choose another story',exact:true}).click()
     await page.locator('.story-library li').first().waitFor()
     assert.equal(await page.locator('.story-library li').count(),8)
     await page.getByLabel('Read in').selectOption('es')
@@ -87,13 +87,13 @@ const root = process.argv[2] || 'http://127.0.0.1:5194'
     assert.equal(await page.locator('.speaking-scenarios > a').count(),4)
     await page.screenshot({path:require('node:path').join(require('node:os').tmpdir(),'hejhola-speaking-scenarios.png')})
     for(const id of ['free','bakery','cafe','market']) {
-      await page.locator('a[href="/practice/speaking/'+id+'"]').click()
+      await page.locator('a[href^="/practice/speaking/'+id+'"]').click()
       await page.getByText('Go to sign-in',{exact:true}).waitFor()
       assert.equal(await page.getByRole('button',{name:'Start conversation',exact:true}).count(),0)
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await page.getByRole('link',{name:'Choose a conversation'}).click()
     }
     assert.deepEqual(errors,[])
-    console.log('PASS: canonical answers + alternatives, source sentence, active collection, explicit Off preserved, reading resume, first completion XP once, reload, Today/Progress, language-specific completion, 3 scenarios, mobile widths, demo guard')
+    console.log('PASS: canonical answers + alternatives, source sentence, active collection, explicit Off preserved, reading resume, first completion XP once, reload, Today/Progress, language-specific completion, 4 conversation modes, mobile widths, demo guard')
   } finally {await browser?.close(); if(server)server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,4 +1,4 @@
-import { scenariosFor } from '../../src/content/speaking-scenarios.ts'
+import { findScenario } from '../../src/content/speaking-scenarios.ts'
 // Netlify's Web Request handler. Audio travels directly between browser and OpenAI.
 const headers = { 'Cache-Control': 'no-store' }
 const problem = (status, error) => Response.json({ error }, { status, headers })
@@ -40,7 +40,7 @@ export default async function bakery(request) {
   const language = params.get('language') || 'es'
   if (!['sv', 'es'].includes(language)) return problem(400, 'Choose Swedish or Spanish speaking practice.')
   const scenarioId = params.get('scenario') || 'bakery'
-  const scenario = scenariosFor(language).find(s => s.id === scenarioId)
+  const scenario = findScenario(scenarioId, language)
   if (!scenario) return problem(400, 'Choose an available speaking scenario.')
   const authorization = request.headers.get('authorization') || ''
   if (!/^Bearer [^\s]+$/.test(authorization)) return problem(401, 'Sign in to your household account.')
@@ -63,7 +63,7 @@ export default async function bakery(request) {
     const body = new FormData()
     body.set('sdp', offer)
     body.set('session', JSON.stringify({
-      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + (scenarioId === 'free' ? freeConversationInstructions(language) : language === 'sv' ? swedishInstructions : instructions),
+      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + (scenarioId.startsWith('story-') ? '' : scenarioId === 'free' ? freeConversationInstructions(language) : language === 'sv' ? swedishInstructions : instructions),
       audio: {
         input: { turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
           transcription: { model: 'gpt-4o-mini-transcribe' } },

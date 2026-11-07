@@ -71,7 +71,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
         peer.ondatachannel=({channel})=>{
           window.baker=channel
           channel.onmessage=({data})=>{if(JSON.parse(data).type==='response.create') {
-            const greeting=(swedish ? {free:'Hej! Vad vill du prata om idag?',bakery:'Hej! Vad får det lov att vara?',cafe:'Hej! Vad vill du beställa?',market:'Hej! Vad vill du ha idag?'} : {free:'¡Hola! ¿De qué te gustaría hablar hoy?',bakery:'¡Hola! ¿Qué te doy?',cafe:'¡Hola! ¿Qué te gustaría tomar?',market:'¡Hola! ¿Qué andas buscando?'})[scenario]
+            const greeting=(swedish ? {free:'Hej! Vad vill du prata om idag?',bakery:'Hej! Vad får det lov att vara?',cafe:'Hej! Vad vill du beställa?',market:'Hej! Vad vill du ha idag?'} : {free:'¡Hola! ¿De qué te gustaría hablar hoy?',bakery:'¡Hola! ¿Qué te doy?',cafe:'¡Hola! ¿Qué te gustaría tomar?',market:'¡Hola! ¿Qué andas buscando?'})[scenario] || (swedish ? 'Hej! Hur har din dag varit?' : '¡Hola! ¿Cómo estuvo tu día?')
             for(const e of [{type:'output_audio_buffer.started'},{type:'response.output_audio_transcript.done',transcript:greeting,response_id:'r1'},{type:'output_audio_buffer.stopped',response_id:'r1'}]) channel.send(JSON.stringify(e))
           }}
         }
@@ -91,6 +91,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
       return route.fulfill({json:{source:language,translation:swedish ? cue : 'Jag vill ha lite, tack.'}})
     })
     await page.goto(root)
+    await page.getByRole('link',{name:'All practice'}).click()
     await page.getByRole('link',{name:/Practice speaking/}).click()
     await page.getByRole('link',{name:/At the bakery/}).click(); await seen(swedish ? 'Buy bread for breakfast' : 'Order bread for teatime')
     assert.equal(calls,0)
@@ -214,6 +215,30 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     await page.clock.fastForward(600100)
     await seen('A phrase from your conversation')
     assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
+    await page.route('**/.netlify/functions/interpreter',route=>route.fulfill({json:{source:language,translation:freeMeanings[0]}}))
+    for(const [id,partner] of [['after-work','Tomás'],['lights-out','Dani']]) {
+      await page.goto(root+'/practice/speaking/story-'+id+'?language='+language)
+      await page.getByRole('heading',{name:'Talk to '+partner,exact:true}).first().waitFor()
+      await click('Start conversation')
+      await seen('Your turn · mic listening')
+      await page.locator('blockquote small').filter({hasText:partner}).waitFor()
+      await page.evaluate(text=>window.baker.send(JSON.stringify({type:'conversation.item.input_audio_transcription.completed',transcript:text})),freeLines[0])
+      await page.locator('blockquote').filter({hasText:freeLines[0]}).waitFor()
+      await click('End session')
+      await page.locator('.story-keepsake').waitFor()
+      await page.getByLabel('Choose a phrase in '+(swedish?'Swedish':'Spanish')).selectOption(freeLines[0])
+      await click(swedish?'Translate to Spanish':'Translate to Swedish')
+      await page.waitForFunction(text=>document.querySelector('#phrase-meaning').value===text,freeMeanings[0])
+      await click('Save phrase')
+      await seen('Saved to Speaking practice and starred for review.')
+      assert.equal(activities.at(-1).p_payload.content_id,'story-'+id)
+      assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await page.screenshot({path:path.join(require('node:os').tmpdir(),'hejhola-story-recap-'+language+'.png')})
+      await page.getByRole('link',{name:'Open collection'}).click()
+      await page.reload()
+      await seen(freeLines[0])
+    }
     assert(activities.every(e=>e.p_payload.language===language))
     await page.goto(root+'/practice')
     await page.getByRole('link',{name:/Practice speaking/}).waitFor()
@@ -230,11 +255,11 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     })
     await page.goto(root)
     await page.getByRole('link',{name:'Start review',exact:true}).waitFor()
-    console.log('90-day gap, Today:',await page.locator('.trail-meta').innerText())
+    console.log('90-day gap, Today:',await page.locator('.journey-review').innerText())
     await page.getByRole('link',{name:'Start review',exact:true}).click()
     await page.getByRole('button',{name:'Show answer'}).waitFor()
     console.log('90-day gap, flashcards in round:',await page.locator('.round-progress').getAttribute('aria-valuemax'))
-    assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market','free','free']); assert.equal(activities.length,4); assert.equal(calls,8); assert.deepEqual(errors,[])
+    assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market','free','free','story-after-work','story-lights-out']); assert.equal(activities.length,6); assert.equal(calls,10); assert.deepEqual(errors,[])
     console.log(language, 'PASS: home/Practice entries, all scenarios, language routing, demo guard, denied mic, retry, loopback audio, end, phrase translation, saved language pair after reload, Swedish/Spanish review, XP language, route cleanup.')
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

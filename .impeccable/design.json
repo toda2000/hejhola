@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-07T14:28:44.215556+00:00",
+  "title": "Design System: HejHola",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "primary-button-base",
+        "value": "0 4px 0 #08664d",
+        "purpose": "Solid primary button base at rest."
+      },
+      {
+        "name": "primary-button-pressed",
+        "value": "0 1px 0 #08664d",
+        "purpose": "Primary button pressed state."
+      },
+      {
+        "name": "collection-card",
+        "value": "0 4px 0 #edf1f0",
+        "purpose": "Existing collection card base."
+      },
+      {
+        "name": "story-cover",
+        "value": "0 3px 8px #253e4226",
+        "purpose": "Soft shadow on library covers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-transition",
+        "value": "transform 0.12s, box-shadow 0.12s, background 0.12s",
+        "purpose": "Existing control state transitions; reduced motion shortens duration to 0.01ms."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-rail",
+        "value": "1180px"
+      },
+      {
+        "name": "bottom-navigation",
+        "value": "1000px"
+      },
+      {
+        "name": "compact-shell",
+        "value": "760px"
+      },
+      {
+        "name": "stacked-journey",
+        "value": "700px"
+      },
+      {
+        "name": "two-column-library",
+        "value": "560px"
+      },
+      {
+        "name": "narrow-gutters",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Existing raised primary action.",
+      "html": "<button class=\"ds-button-primary\">Start this story</button>",
+      "css": ".ds-button-primary{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 22px;border:2px solid transparent;border-radius:14px;font-size:14px;font-weight:850;letter-spacing:.15px;text-decoration:none;transition:transform .12s,box-shadow .12s,background .12s;background:#138568;color:#fff;border-color:transparent;box-shadow:0 4px 0 #08664d;}.ds-button-primary:hover{background:#159671}.ds-button-primary:focus-visible{outline:3px solid #348cbf;outline-offset:4px}.ds-button-primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #08664d}.ds-button-primary:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition-duration:.01ms}}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Existing raised secondary action.",
+      "html": "<button class=\"ds-button-secondary\">Choose a story</button>",
+      "css": ".ds-button-secondary{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 22px;border:2px solid transparent;border-radius:14px;font-size:14px;font-weight:850;letter-spacing:.15px;text-decoration:none;transition:transform .12s,box-shadow .12s,background .12s;background:white;color:var(--ink,#233e46);border-color:#dce5e5;box-shadow:0 4px 0 #d7e1de;}.ds-button-secondary:hover{background:#f7faf9}.ds-button-secondary:focus-visible{outline:3px solid #348cbf;outline-offset:4px}.ds-button-secondary:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #d7e1de}.ds-button-secondary:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button-secondary{transition-duration:.01ms}}"
+    },
+    {
+      "name": "Light button",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Existing raised light action.",
+      "html": "<button class=\"ds-button-light\">Choose a story</button>",
+      "css": ".ds-button-light{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 22px;border:2px solid transparent;border-radius:14px;font-size:14px;font-weight:850;letter-spacing:.15px;text-decoration:none;transition:transform .12s,box-shadow .12s,background .12s;background:#fff;color:var(--accent,#117655);border-color:transparent;box-shadow:0 4px 0 #bcdcbf;}.ds-button-light:hover{background:#f3fbf3}.ds-button-light:focus-visible{outline:3px solid #348cbf;outline-offset:4px}.ds-button-light:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #bcdcbf}.ds-button-light:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button-light{transition-duration:.01ms}}"
+    },
+    {
+      "name": "Phrase meaning",
+      "kind": "input",
+      "description": "Existing editable meaning field in the conversation recap.",
+      "html": "<label class=\"ds-meaning-label\" for=\"ds-meaning\">Swedish meaning</label><input class=\"ds-meaning\" id=\"ds-meaning\" placeholder=\"Add a Swedish cue for review\">",
+      "css": ".ds-meaning-label{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:block;font-size:13px;margin:13px 0 8px}.ds-meaning{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:block;width:100%;padding:.7rem;border:1px solid var(--muted,#62777d);border-radius:8px;margin-bottom:1rem;color:var(--ink,#233e46);background:white}.ds-meaning:focus-visible{outline:3px solid #348cbf;outline-offset:4px}.ds-meaning:disabled{opacity:.5}@media(max-width:760px){.ds-meaning{font-size:16px}}"
+    },
+    {
+      "name": "Active navigation",
+      "kind": "nav",
+      "description": "Desktop selected navigation; the shell stacks icon and label on narrow screens.",
+      "html": "<nav><a class=\"ds-nav\" href=\"#today\" aria-current=\"page\">Today</a></nav>",
+      "css": ".ds-nav{font-family:Nunito,ui-rounded,system-ui,sans-serif;display:flex;align-items:center;gap:16px;padding:14px 18px;min-height:54px;font-size:15px;font-weight:850;text-decoration:none;border:2px solid #bce0c1;border-radius:15px;background:#eaf7ed;color:#19733e}.ds-nav:hover{background:#eaf7ed}.ds-nav:focus-visible{outline:3px solid #348cbf;outline-offset:4px}"
+    },
+    {
+      "name": "Selected filter",
+      "kind": "chip",
+      "description": "Existing selected practice filter.",
+      "html": "<button class=\"ds-filter\" aria-pressed=\"true\">All practice</button>",
+      "css": ".ds-filter{font-family:Nunito,ui-rounded,system-ui,sans-serif;min-height:42px;padding:9px 13px;font-size:12px;font-weight:850;border:2px solid #bce0c1;border-radius:12px;background:#eaf7ed;color:var(--accent,#117655)}.ds-filter:hover{background:#eaf7ed}.ds-filter:focus-visible{outline:3px solid #348cbf;outline-offset:4px}"
+    },
+    {
+      "name": "Conversation panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Existing settings panel reused by the speaking flow.",
+      "html": "<section class=\"ds-panel\"><h2>Join the conversation</h2><p>You can ask for help and take your time.</p></section>",
+      "css": ".ds-panel{font-family:Nunito,ui-rounded,system-ui,sans-serif;background:white;color:var(--ink,#233e46);border:2px solid var(--line,#e5ebeb);border-radius:18px;padding:25px;margin-bottom:20px}.ds-panel h2{font-size:17px;font-weight:650;line-height:1.25;margin:0}.ds-panel p{font-size:13px;color:var(--muted,#62777d);line-height:1.8;margin:10px 0 19px}@media(max-width:760px){.ds-panel{padding:21px}}"
+    }
+  ],
+  "narrative": {
+    "overview": "HejHola combines a white learning-app shell, teal-green controls and warm painted story illustrations. Rounded Nunito navigation and controls sit alongside Georgia story titles and reading text. This documents the existing system and its approved story-journey extension; it does not establish a new identity.",
+    "keyCharacteristics": [
+      "White shell and teal-green controls",
+      "Nunito interface with Georgia story content",
+      "Existing painted artwork reused verbatim"
+    ],
+    "rules": [],
+    "dos": [
+      "Do reuse existing story artwork verbatim and preserve character consistency.",
+      "Do use serif type for story content and the existing sans-serif for navigation and controls.",
+      "Do retain visible focus, labelled controls and stable content while loading."
+    ],
+    "donts": [
+      "Don't generate replacement artwork or introduce a new visual identity for this extension.",
+      "Don't add decorative animation to the story journey.",
+      "Don't turn the Today composition into a mandatory layout for every app screen."
+    ]
+  }
+}

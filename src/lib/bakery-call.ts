@@ -1,6 +1,6 @@
-import { speakingScenarios, speakingDuration } from '../content/speaking-scenarios'
+import { findScenario, speakingDuration } from '../content/speaking-scenarios'
 import type { Language } from './types'
-export type Turn = { speaker: 'Baker' | 'Barista' | 'Vendor' | 'Partner' | 'You'; text: string }
+export type Turn = { speaker: string; text: string }
 type CallEvents = {
   status: (message: string) => void
   turn: (turn: Turn) => void
@@ -12,7 +12,7 @@ type CallEvents = {
 // Allocate resources only inside this explicit Start action. close() also invalidates
 // pending getUserMedia and token requests which cannot themselves be cancelled.
 export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery', language: Language = 'es') {
-  const partner = speakingScenarios.find(s => s.id === scenarioId)?.role ?? 'Baker'
+  const partner = findScenario(scenarioId, language)?.role ?? 'Partner'
   const abort = new AbortController()
   let stream: MediaStream | undefined
   let peer: RTCPeerConnection | undefined

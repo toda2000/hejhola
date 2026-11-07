@@ -5,12 +5,15 @@ import type { LearningProgress } from '../lib/learning'
 import SyncStatus from '../components/SyncStatus'
 import { useAuth } from '../auth/AuthProvider'
 import { stories } from '../content/stories'
+import { storyConversation } from '../content/story-conversations'
+import { startStoryJourney } from '../lib/story-rotation'
 import type { Story } from '../content/stories'
 import type { Gloss } from '../content/after-work'
 import type { Language } from '../lib/types'
 import type { Phrase } from '../lib/bakery-phrase'
 import { savePracticePhrase } from '../lib/save-speaking-phrase'
 import './stories.css'
+import '../components/story-journey.css'
 
 function sentence(parts: Gloss[]) {
   return parts.map(([text]) => text).join(' ')
@@ -49,6 +52,8 @@ function Reader({ story, language, userId, progress, loaded }: {
   const [finished, setFinished] = useState(false)
   const completed = finished || !!progress?.completed_at
   const hasProgress = !!progress
+  const conversation = storyConversation(story.id)
+  useEffect(() => { startStoryJourney(userId, language, story.id) }, [userId, language, story.id])
   useEffect(() => {
     if (!loaded || restored.current) return
     restored.current = true
@@ -117,6 +122,15 @@ function Reader({ story, language, userId, progress, loaded }: {
       <SyncStatus />
       <Link to="/games/starred">Practise saved words</Link>
     </div>
+    {completed && conversation && <section className="story-handoff" aria-label="Continue the story out loud">
+      <img src={`/story-art/${story.id}/sentence-${story.illustrations.at(-1)!.afterSentence}.webp`}
+        alt={story.illustrations.at(-1)!.alt} width="720" height="480" loading="lazy" />
+      <div><h2>The story doesn’t end here.</h2>
+        <p>Join {conversation.partner} for a short conversation in {language === 'sv' ? 'Swedish' : 'Spanish'}. You can ask for help and take your time.</p>
+        <Link className="button primary" to={`/practice/speaking/story-${story.id}?language=${language}`}>Talk to {conversation.partner}</Link>
+        <p>3 minutes · AI character · Voice starts only when you choose. Uses API credits.</p>
+      </div>
+    </section>}
     <Link className="story-exit" to={'/practice/stories?language=' + language}>Choose another story</Link>
   </article>
 }
@@ -149,7 +163,8 @@ function StoryLibrary({ user, initialLanguage }: { user: string; initialLanguage
         {(['Easy', 'A little harder'] as const).map(level => <section key={level}>
           <h2>{level}</h2>
           <ul>{stories.filter(item => item.level === level).map(item => <li key={item.id}>
-            <Link to={'/practice/stories/' + item.id + '?language=' + language}>
+            <Link to={'/practice/stories/' + item.id + '?language=' + language}
+              onClick={() => startStoryJourney(user, language, item.id, true)}>
               <img className="story-cover" src={'/story-art/' + item.id + '/cover.webp'} width="360" height="480" alt="" />
               <span lang={language}>{item.title[language]}</span>
               <small>{rows.find(r => r.kind === 'story' && r.content_id === item.id && r.language === language)?.completed_at ? 'Completed' :

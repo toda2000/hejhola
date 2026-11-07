@@ -91,6 +91,18 @@ test('the paid call is gated by server-verified household auth', async t => {
   assert.match(prompts[6], /Swedish from Sweden/)
   assert.match(prompts[7], /Chilean Spanish/)
   assert.equal(paidCalls, 8)
+  for (const language of ['sv', 'es']) for (const id of ['after-work', 'the-bag', 'last-roll', 'one-more-lemon', 'lights-out', 'old-photo', 'umbrella', 'last-bus']) {
+    assert.equal((await bakery(offer('', 'story-' + id, language))).status, 401)
+    assert.equal((await bakery(offer('Bearer signed-in', 'story-' + id, language))).status, 200)
+    const prompt = prompts.at(-1)!
+    assert.match(prompt, /Continue from the ending/)
+    assert.match(prompt, /never invent a learner reply/)
+    assert.match(prompt, /STOP for a full turn/)
+    assert.doesNotMatch(prompt, /End the purchase naturally|before advancing the sale/)
+  }
+  assert.equal(paidCalls, 24)
+  assert.equal((await bakery(offer('Bearer signed-in', 'story-invented'))).status, 400)
+  assert.equal(paidCalls, 24)
 })
 
 test('café and market recaps preserve what the learner said', () => {

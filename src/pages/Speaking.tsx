@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { scenariosFor, speakingDuration } from '../content/speaking-scenarios'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { findScenario, scenariosFor, speakingDuration } from '../content/speaking-scenarios'
+import { stories } from '../content/stories'
+import { storyConversation } from '../content/story-conversations'
+import { startStoryJourney } from '../lib/story-rotation'
+import '../components/story-journey.css'
 import type { SpeakingScenario } from '../content/speaking-scenarios'
 import { recordLearning } from '../lib/learning'
 import { interpreterRequest } from '../lib/interpreter'
@@ -18,17 +22,20 @@ import { isDemo, supabase } from '../lib/supabase'
 export default function Speaking() {
   const { profile, session } = useAuth()
   const { scenarioId } = useParams()
+  const [search] = useSearchParams()
   if (!session || !profile?.target_language) return <Navigate to="/practice" replace />
-  const language = profile.target_language
+  const requested = search.get('language')
+  const language = requested === 'sv' || requested === 'es' ? requested : profile.target_language
   const speakingScenarios = scenariosFor(language)
   if (!scenarioId) return <div className="studio-page">
     <Link to="/practice" className="text-link">Back to practice</Link>
     <div className="page-heading"><div><h1>Practice speaking</h1><p>Speak {language === 'sv' ? 'Swedish' : 'Chilean Spanish'}. Chat freely or try an everyday scenario.</p></div></div>
-    <div className="speaking-scenarios">{speakingScenarios.map(s => <Link key={s.id} to={'/practice/speaking/' + s.id}>
+    <div className="speaking-scenarios">{speakingScenarios.map(s => <Link key={s.id} to={'/practice/speaking/' + s.id + '?language=' + language}>
       <h2>{s.title}</h2><strong>{s.goal}</strong><p>{s.description}</p><span>{speakingDuration(s.id) / 60} minutes · Beginner friendly</span>
     </Link>)}</div>
+    <Link className="text-link" to={'/practice/stories?language=' + language}>Meet a story character · Read, then talk</Link>
   </div>
-  const scenario = speakingScenarios.find(s => s.id === scenarioId)
+  const scenario = findScenario(scenarioId, language)
   return scenario ? <Conversation key={session.user.id + scenario.id + language} userId={session.user.id} scenario={scenario} language={language} /> : <Navigate to="/practice/speaking" replace />
 }
 
@@ -37,6 +44,9 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
   const languageName = language === 'sv' ? 'Swedish' : 'Spanish'
   const nativeName = native === 'sv' ? 'Swedish' : 'Spanish'
   const free = scenario.id === 'free'
+  const story = scenario.id.startsWith('story-') ? stories.find(s => s.id === scenario.id.slice(6)) : undefined
+  const scene = story ? storyConversation(story.id) : undefined
+  const pickPhrase = free || !!story
   const duration = speakingDuration(scenario.id)
   const [selectedPhrase, setSelectedPhrase] = useState('')
   const audio = useRef<HTMLAudioElement>(null)
@@ -70,10 +80,10 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
     setEarned(finish())
     setDeadline(0)
     setBlockedAudio(false)
-    setMeaning(free ? '' : chooseSpeakingPhrase(turns.current, language)?.[native] || '')
+    setMeaning(pickPhrase ? '' : chooseSpeakingPhrase(turns.current, language)?.[native] || '')
     setError(message)
     setPhase(turns.current.length || !message ? 'done' : 'ready')
-  }, [finish, language, native, free])
+  }, [finish, language, native, pickPhrase])
   useEffect(() => {
     const leave = () => end()
     const visibility = () => { if (document.hidden) leave() }
@@ -93,6 +103,7 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
   }, [deadline])
   function start() {
     if (isDemo || call.current || !audio.current) return
+    if (story) startStoryJourney(userId, language, story.id, true)
     turns.current = []
     translation.current?.abort()
     setEarned(false)
@@ -116,9 +127,9 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
     call.current = active
     void active.start()
   }
-  const choices = phase === 'done' && free ? conversationPhrases(turns.current) : []
+  const choices = phase === 'done' && pickPhrase ? conversationPhrases(turns.current) : []
   const selected = selectedPhrase || [...choices].reverse().find(t => t.speaker === 'You')?.text || choices.at(-1)?.text
-  const phrase = phase !== 'done' ? null : free ? selected ? { sv: '', es: '', [language]: selected } : null : chooseSpeakingPhrase(turns.current, language)
+  const phrase = phase !== 'done' ? null : pickPhrase ? selected ? { sv: '', es: '', [language]: selected } : null : chooseSpeakingPhrase(turns.current, language)
   const [translating, setTranslating] = useState(false)
   async function translateMeaning() {
     if (!phrase) return
@@ -148,14 +159,18 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
     finally { setSaving(false) }
   }
   return <div className="studio-page bakery-page">
-    <Link to="/practice/speaking" className="text-link">Choose a conversation</Link>
-    <div className="page-heading"><div><h1>{scenario.title}</h1>
+    <Link to={story ? `/practice/stories/${story.id}?language=${language}` : '/practice/speaking?language=' + language} className="text-link">{story ? 'Back to the story' : 'Choose a conversation'}</Link>
+    <div className="page-heading"><div><h1>{story ? 'Talk to ' + scene!.partner : scenario.title}</h1>
       <p>{language === 'sv' ? 'Swedish' : 'Chilean Spanish'} · {duration / 60} minutes</p></div></div>
     <section className="settings-panel bakery-panel">
+      {story && phase === 'ready' && <img className="story-conversation-art"
+        src={`/story-art/${story.id}/sentence-${story.illustrations.at(-1)!.afterSentence}.webp`}
+        alt={story.illustrations.at(-1)!.alt} width="720" height="480" />}
       {phase === 'ready' && <>
         <Icon name="chat" size={32} />
         <h2>{scenario.goal}</h2>
-        <p>{scenario.description} {free ? 'Your partner' : 'The ' + scenario.role.toLowerCase()} will speak first.</p>
+        <p>{scenario.description} {story ? scene!.partner : free ? 'Your partner' : 'The ' + scenario.role.toLowerCase()} will speak first.</p>
+        {story && <p>You’re joining an AI character after the story ends. There are no right answers—just a conversation.</p>}
         {free && <p>End whenever you like. The session closes automatically after 10 minutes.</p>}
         <p>Stuck on a word? Ask in {nativeName} or English. To slow things down, say <span lang={language}>{language === 'sv' ? '“Prata långsammare, tack.”' : '“Más lento, por favor.”'}</span></p>
         {isDemo ? <p>Live voice needs a household sign-in. <a className="text-link" href="/?demo=off">Go to sign-in</a></p> :
@@ -173,11 +188,15 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
         <button className="button secondary" onClick={() => end()}>End session</button>
       </>}
       {phase === 'done' && <>
+        {story && earned && <div className="story-keepsake">
+          <img src={`/story-art/${story.id}/cover.webp`} alt="" width="64" height="86" />
+          <div><strong lang={language}>{story.title[language]}</strong><p>You joined the story in {languageName}.</p><small>Keep a phrase below, then come back for another story.</small></div>
+        </div>}
         {earned && <p role="status">Conversation completed · 15 XP</p>}
         <SyncStatus />
         <h2>{phrase ? 'A phrase from your conversation' : 'Session ended'}</h2>
         {phrase ? <>
-          {free && <label htmlFor="conversation-phrase">Choose a phrase in {languageName}
+          {pickPhrase && <label htmlFor="conversation-phrase">Choose a phrase in {languageName}
             <select id="conversation-phrase" value={selected} disabled={saving || translating} onChange={e => {
               setSelectedPhrase(e.target.value); setMeaning(''); setPack(''); setError('')
             }}>{choices.map((turn, i) => <option key={i} value={turn.text}>{turn.speaker}: {turn.text}</option>)}</select>
@@ -192,6 +211,7 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
             <button className="button primary" disabled={saving || translating || !meaning.trim()} onClick={() => void save()}>{saving ? 'Saving…' : 'Save phrase'}</button></>}
         </> : <p>No complete {languageName} phrase came through before the call ended.</p>}
         <button className="button secondary" disabled={saving || translating} onClick={start}>Start another conversation</button>
+        {story && <Link className="text-link" to="/">Back to Today · Your next story</Link>}
       </>}
       {error && <p role="alert">{error}</p>}
     </section>
