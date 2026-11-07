@@ -84,14 +84,14 @@ const root = process.argv[2] || 'http://127.0.0.1:5194'
     assert(!(await page.getByRole('link',{name:/Efter jobbet/}).innerText()).includes('Completed'))
     await page.goto(root+'/practice/speaking?demo=es')
     await page.locator('.speaking-scenarios > a').first().waitFor()
-    assert.equal(await page.locator('.speaking-scenarios > a').count(),3)
+    assert.equal(await page.locator('.speaking-scenarios > a').count(),4)
     await page.screenshot({path:require('node:path').join(require('node:os').tmpdir(),'hejhola-speaking-scenarios.png')})
-    for(const id of ['bakery','cafe','market']) {
+    for(const id of ['free','bakery','cafe','market']) {
       await page.locator('a[href="/practice/speaking/'+id+'"]').click()
       await page.getByText('Go to sign-in',{exact:true}).waitFor()
       assert.equal(await page.getByRole('button',{name:'Start conversation',exact:true}).count(),0)
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-      await page.getByRole('link',{name:'Choose a scenario'}).click()
+      await page.getByRole('link',{name:'Choose a conversation'}).click()
     }
     assert.deepEqual(errors,[])
     console.log('PASS: canonical answers + alternatives, source sentence, active collection, explicit Off preserved, reading resume, first completion XP once, reload, Today/Progress, language-specific completion, 3 scenarios, mobile widths, demo guard')

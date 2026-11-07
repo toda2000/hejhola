@@ -3,6 +3,14 @@ import type { Language } from './types'
 
 export type Phrase = { es: string; sv: string }
 
+// Open conversation can use any vocabulary. Offer verbatim transcript sentences
+// for selection rather than limiting recaps to shopping phrases or sentence starters.
+export function conversationPhrases(turns: Turn[]): Turn[] {
+  return turns.flatMap(turn => (turn.text.match(/[¡¿]?[^.!?¡¿]+[.!?]?/gu) ?? [])
+    .map(text => ({ speaker: turn.speaker, text: text.trim() }))
+    .filter(turn => turn.text.split(/\s+/u).length >= 2))
+}
+
 export function chooseSpeakingPhrase(turns: Turn[], language: Language): Phrase | null {
   if (language === 'es') return chooseBakeryPhrase(turns)
   let best: Phrase | null = null

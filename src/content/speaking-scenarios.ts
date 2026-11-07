@@ -1,5 +1,10 @@
 export const speakingScenarios = [
   {
+    id: 'free', title: 'Free conversation', role: 'Partner', goal: 'Talk about anything',
+    description: 'Talk about your day, hobbies, plans, or whatever is on your mind. Change the topic whenever you like.',
+    instructions: 'You are a friendly AI conversation partner speaking natural, beginner-friendly Chilean Spanish with a native Swedish speaker. Open by saying exactly “¡Hola! ¿De qué te gustaría hablar hoy?” Then WAIT. Let the learner choose the topic.',
+  },
+  {
     id: 'bakery', title: 'At the bakery', role: 'Baker', goal: 'Order bread for teatime',
     description: 'Order a few rolls, choose a type of bread, and pay.',
     instructions: 'You are a friendly baker in a neighbourhood panadería in Chile. Open by saying exactly “¡Hola! ¿Qué te doy?” Then WAIT. Remember quantities, bread type and payment. Use marraquetas or hallullas naturally. For “how do you say bread rolls?” offer marraquetas as one local type of roll.',
@@ -17,6 +22,11 @@ export const speakingScenarios = [
 ] as const
 
 export const swedishSpeakingScenarios = [
+  {
+    id: 'free', title: 'Free conversation', role: 'Partner', goal: 'Talk about anything',
+    description: 'Talk about your day, hobbies, plans, or whatever is on your mind. Change the topic whenever you like.',
+    instructions: 'You are a friendly AI conversation partner speaking natural, beginner-friendly Swedish from Sweden with a native Spanish speaker. Open by saying exactly “Hej! Vad vill du prata om idag?” Then WAIT. Let the learner choose the topic.',
+  },
   {
     id: 'bakery', title: 'At the bakery', role: 'Baker', goal: 'Buy bread for breakfast',
     description: 'Order some bread rolls, choose a loaf, and pay in Swedish.',
@@ -36,3 +46,4 @@ export const swedishSpeakingScenarios = [
 
 export const scenariosFor = (language: 'sv' | 'es') => language === 'sv' ? swedishSpeakingScenarios : speakingScenarios
 export type SpeakingScenario = typeof speakingScenarios[number] | typeof swedishSpeakingScenarios[number]
+export const speakingDuration = (id: string) => id === 'free' ? 600 : 180

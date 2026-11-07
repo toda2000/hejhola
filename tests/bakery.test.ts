@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseBakeryPhrase, chooseSpeakingPhrase } from '../src/lib/bakery-phrase.ts'
+import { chooseBakeryPhrase, chooseSpeakingPhrase, conversationPhrases } from '../src/lib/bakery-phrase.ts'
 import bakery from '../netlify/functions/bakery.mjs'
 
 test('recap selects the actual order and never fabricates an empty-session phrase', () => {
@@ -81,6 +81,16 @@ test('the paid call is gated by server-verified household auth', async t => {
   assert.match(prompts[5], /Vad vill du ha idag/)
   assert.equal((await bakery(offer('Bearer signed-in', 'cafe', 'fr'))).status, 400)
   assert.equal(paidCalls, 6)
+  for (const language of ['sv', 'es']) assert.equal((await bakery(offer('Bearer signed-in', 'free', language))).status, 200)
+  for (const prompt of prompts.slice(6)) {
+    assert.match(prompt, /Let the learner choose the topic/)
+    assert.match(prompt, /change topics at any time/)
+    assert.match(prompt, /full turn to try again/)
+    assert.doesNotMatch(prompt, /End the purchase|before advancing the sale|model a short Spanish order|kronor|pesos/)
+  }
+  assert.match(prompts[6], /Swedish from Sweden/)
+  assert.match(prompts[7], /Chilean Spanish/)
+  assert.equal(paidCalls, 8)
 })
 
 test('café and market recaps preserve what the learner said', () => {
@@ -101,4 +111,19 @@ test('Swedish recaps preserve Swedish wording and never save Spanish help as Swe
   }
   assert.deepEqual(chooseSpeakingPhrase([{speaker:'You',text:'Quiero cuatro marraquetas, por favor.'}], 'es'),
     chooseBakeryPhrase([{speaker:'You',text:'Quiero cuatro marraquetas, por favor.'}]))
+})
+
+test('open conversation offers verbatim phrases about any topic, in both languages', () => {
+  assert.deepEqual(conversationPhrases([]), [])
+  const turns = [
+    { speaker: 'You' as const, text: 'På helgerna spelar vi fotboll. Nästa år vill vi resa till Chile.' },
+    { speaker: 'Partner' as const, text: '¿Qué te gusta cocinar?' },
+    { speaker: 'You' as const, text: 'Ayer vi una película chilena. Después salí a caminar.' },
+  ]
+  const phrases = conversationPhrases(turns)
+  assert.equal(phrases.length, 5)
+  assert.equal(phrases[0].text, 'På helgerna spelar vi fotboll.')
+  assert.equal(phrases[2].text, '¿Qué te gusta cocinar?')
+  assert.equal(phrases[3].text, 'Ayer vi una película chilena.')
+  assert(phrases.every(p => turns.some(t => t.speaker === p.speaker && t.text.includes(p.text))))
 })

@@ -1,6 +1,6 @@
-import { speakingScenarios } from '../content/speaking-scenarios'
+import { speakingScenarios, speakingDuration } from '../content/speaking-scenarios'
 import type { Language } from './types'
-export type Turn = { speaker: 'Baker' | 'Barista' | 'Vendor' | 'You'; text: string }
+export type Turn = { speaker: 'Baker' | 'Barista' | 'Vendor' | 'Partner' | 'You'; text: string }
 type CallEvents = {
   status: (message: string) => void
   turn: (turn: Turn) => void
@@ -66,7 +66,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       channel.onopen = () => {
         if (closed) return
         clearTimeout(timeout)
-        timeout = setTimeout(() => finish(), 180000)
+        timeout = setTimeout(() => finish(), speakingDuration(scenarioId) * 1000)
         events.started()
         events.status('Mic on · waiting for your partner')
         channel!.send(JSON.stringify({ type: 'response.create' }))

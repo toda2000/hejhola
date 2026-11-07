@@ -123,7 +123,7 @@ export default function Home() {
       <LearningActivity />
       <Link className="exercise-row bakery-entry" to="/practice/speaking">
         <span className="exercise-icon"><Icon name="chat" /></span>
-        <span><strong>Practice speaking</strong><small>Bakery, café or market · 3 minutes</small></span>
+        <span><strong>Practice speaking</strong><small>Chat freely or try an everyday scenario</small></span>
         <Icon name="chevron" size={18} />
       </Link>
       <Link className="exercise-row bakery-entry" to="/practice/interpreter">

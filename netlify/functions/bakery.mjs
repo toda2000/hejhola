@@ -22,6 +22,18 @@ If asked “Prata långsammare, tack”, “Kan du prata långsammare?” or “
 much more slowly with pauses and keep the slower pace. Accept understandable mistakes; clarify only when meaning is unclear.
 Speak only your assigned character’s part. Never invent a learner reply. End the purchase naturally.`
 
+function freeConversationInstructions(language) {
+  return `Follow the learner's chosen topic and respond to what they actually say. They can talk about anything and change topics at any time.
+There is no assigned roleplay, task checklist or predetermined destination. Do not steer them into buying things or completing an exercise.
+Keep a natural back-and-forth: one to three short sentences, at most one relevant follow-up question. Answer their questions too.
+If they cannot choose a topic, offer one gentle suggestion such as their day or a hobby, then let them lead.
+Use a gentle pace and adapt vocabulary to their level. Let small mistakes pass when the meaning is clear. Do not turn the chat into a grammar lesson.
+If they ask for a word or switch to ${language === 'sv' ? 'Spanish' : 'Swedish'} or English for help, briefly explain in that language,
+model a short ${language === 'sv' ? 'Swedish' : 'Spanish'} phrase, then stop and give them a full turn to try again. Return to the conversation's language afterwards.
+If asked ${language === 'sv' ? '“Prata långsammare, tack” or “más lento, por favor”' : '“más lento, por favor” or “prata långsammare”'}, repeat your last line more slowly with pauses and keep that slower pace.
+Speak only your own part. Never invent a learner reply. Follow a goodbye naturally without pushing a new topic.`
+}
+
 export default async function bakery(request) {
   if (request.method !== 'POST') return problem(405, 'Use POST to start a conversation.')
   const params = new URL(request.url).searchParams
@@ -51,7 +63,7 @@ export default async function bakery(request) {
     const body = new FormData()
     body.set('sdp', offer)
     body.set('session', JSON.stringify({
-      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + (language === 'sv' ? swedishInstructions : instructions),
+      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + (scenarioId === 'free' ? freeConversationInstructions(language) : language === 'sv' ? swedishInstructions : instructions),
       audio: {
         input: { turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
           transcription: { model: 'gpt-4o-mini-transcribe' } },
