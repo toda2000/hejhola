@@ -76,5 +76,5 @@ const root = process.argv[2] || 'http://127.0.0.1:5195'
       }
       console.log('PASS: all 16 deployed story voice routes exist and require sign-in')
     }
-  } finally { await browser?.close();server?.kill() }
+  } finally { await browser?.close();if (server) server.kill() }
 })().catch(e=>{console.error(e);process.exitCode=1})
