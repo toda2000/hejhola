@@ -18,6 +18,9 @@ export interface Pack {
 }
 
 export interface Word {
+  sv_answers?: string[] | null
+  es_answers?: string[] | null
+  learning_note?: string | null
   id: string
   pack_id: string
   sv: string

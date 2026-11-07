@@ -92,7 +92,7 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     if (feedback !== null || input.trim() === '') return
-    const result = matchAnswer(input, expected)
+    const result = matchAnswer(input, expected, false, current.word[target === 'sv' ? 'sv_answers' : 'es_answers'] ?? [])
     const correct = result === 'correct'
     if (correct) playCorrect()
     else playWrong()
@@ -110,6 +110,8 @@ export default function FocusDrill({ mode }: { mode: 'tricky' | 'starred' }) {
         </p>
         <p className="mt-3 text-center text-3xl font-bold text-slate-100">{current.word[native]}</p>
         {feedback === 'correct' && <p className="mt-4 text-lg font-semibold text-emerald-400">{expected}</p>}
+        {feedback && current.word[target === 'sv' ? 'sv_example' : 'es_example'] && <p className="mt-3 text-center text-slate-300" lang={target}>{current.word[target === 'sv' ? 'sv_example' : 'es_example']}</p>}
+        {feedback && current.word.learning_note && <p className="mt-2 text-sm text-slate-400">{current.word.learning_note}</p>}
         {feedback && feedback !== 'correct' && (
           <p className="mt-4 text-lg font-semibold text-rose-400">
             Correct: <span className="text-emerald-300">{expected}</span>

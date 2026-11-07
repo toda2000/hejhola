@@ -10,6 +10,16 @@ import { review, NEW_CARD } from '../src/lib/srs.ts'
 import { computeStats } from '../src/lib/stats-core.ts'
 import { fetchAll } from '../src/lib/data.ts'
 
+test('translation accepts alternatives and separates explanations from answers', () => {
+  assert.equal(matchAnswer('okej', 'gärna / okej'), 'correct')
+  assert.equal(matchAnswer('gärna', 'gärna / okej'), 'correct')
+  assert.equal(matchAnswer('tack', 'tack (artigt)'), 'correct')
+  assert.equal(matchAnswer('okej', 'gärna', false, ['gärna', 'okej']), 'correct')
+  assert.equal(matchAnswer('okej', 'gärna', true, ['okej']), 'wrong')
+  assert.equal(matchAnswer('“God morgon!”', 'God morgon'), 'correct')
+  assert.equal(matchAnswer('ar', 'är / vara'), 'close')
+})
+
 test('letters and accents that change meaning are not correct', () => {
   for (const [answer, expected] of [
     ['ano', 'el año'],

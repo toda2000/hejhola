@@ -212,6 +212,8 @@ export default function Flashcards() {
         {revealed ? (
           <>
             <p className="mt-6 text-2xl font-semibold text-amber-300">{back}</p>
+            {item.word[target === 'sv' ? 'sv_example' : 'es_example'] && <p className="mt-4 text-slate-300" lang={target}>{item.word[target === 'sv' ? 'sv_example' : 'es_example']}</p>}
+            {item.word.learning_note && <p className="mt-2 text-sm text-slate-400">{item.word.learning_note}</p>}
             <button
               onClick={(e) => {
                 e.stopPropagation()

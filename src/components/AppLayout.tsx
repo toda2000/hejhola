@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -26,7 +26,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       window.removeEventListener('offline', update)
     }
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [location.pathname])
   const learning = profile?.target_language === 'sv' ? 'Swedish' : 'Spanish'

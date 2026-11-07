@@ -36,6 +36,17 @@ test('a failed save survives reload and retries in order', async () => {
   assert.equal(restored.pending('a').length, 0)
   assert.equal(new PracticeOutbox(store, 'test').pending('a').length, 0)
 })
+
+test('reading and speaking events survive reload for their own account', async () => {
+  const store = storage(), box = new PracticeOutbox(store, 'learning')
+  const activity: PracticeEvent = { id: 'activity-1', userId: 'a', kind: 'activity', payload: { kind: 'story', complete: true, position: 10 } }
+  box.enqueue(activity)
+  const restored = new PracticeOutbox(store, 'learning')
+  assert.deepEqual(restored.pending('a'), [activity])
+  assert.deepEqual(restored.pending('b'), [])
+  await restored.flush('a', async e => { assert.deepEqual(e, activity) })
+  assert.deepEqual(new PracticeOutbox(store, 'learning').pending('a'), [])
+})
 test('failed second event retains only the unsaved event', async () => {
   const box = new PracticeOutbox(storage(), 'test')
   box.enqueue(event('1'))

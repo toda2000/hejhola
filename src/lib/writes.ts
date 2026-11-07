@@ -17,6 +17,11 @@ export function setPracticeUser(userId: string | null) {
 }
 async function sendEvent(event: PracticeEvent): Promise<void> {
   if (currentUser !== event.userId) throw new Error('Account changed')
+  if (event.kind === 'activity') {
+    const result = await supabase.rpc('record_learning_activity', { p_event_id: event.id, p_payload: event.payload })
+    if (result.error) throw result.error
+    return
+  }
   if (rpcAvailable !== false) {
     const result = await supabase.rpc('record_practice', {
       p_event_id: event.id,

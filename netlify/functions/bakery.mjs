@@ -1,20 +1,21 @@
+import { speakingScenarios } from '../../src/content/speaking-scenarios.ts'
 // Netlify's Web Request handler. Audio travels directly between browser and OpenAI.
 const headers = { 'Cache-Control': 'no-store' }
 const problem = (status, error) => Response.json({ error }, { status, headers })
 
-const instructions = `You are a friendly baker in a neighbourhood panadería in Chile.
-Open by saying exactly “¡Hola! ¿Qué te doy?” Then WAIT for the customer.
+const instructions = `
 Use clear, gently paced Chilean Spanish. Short turns, one question at a time.
-Listen to the order and remember quantities, bread type and payment. Use marraquetas or hallullas naturally.
 If the customer switches to English or Swedish to find a word, briefly explain it in that language,
 model a short Spanish order and stop talking. Give them a full turn to try again before advancing the sale.
-For "how do you say bread rolls?" offer marraquetas as one local type of roll.
 If asked “más lento, por favor” immediately repeat the last line much more slowly, with pauses,
 and keep the slower pace. Accept understandable mistakes. Clarify only if meaning is unclear.
-Speak only the baker’s part. Never invent a learner reply. End the purchase naturally.`
+Speak only your assigned character’s part. Never invent a learner reply. End the purchase naturally.`
 
 export default async function bakery(request) {
   if (request.method !== 'POST') return problem(405, 'Use POST to start a conversation.')
+  const scenarioId = new URL(request.url).searchParams.get('scenario') || 'bakery'
+  const scenario = speakingScenarios.find(s => s.id === scenarioId)
+  if (!scenario) return problem(400, 'Choose an available speaking scenario.')
   const authorization = request.headers.get('authorization') || ''
   if (!/^Bearer [^\s]+$/.test(authorization)) return problem(401, 'Sign in to your household account.')
   if (request.headers.get('content-type') !== 'application/sdp') return problem(415, 'A voice connection offer is required.')
@@ -36,7 +37,7 @@ export default async function bakery(request) {
     const body = new FormData()
     body.set('sdp', offer)
     body.set('session', JSON.stringify({
-      type: 'realtime', model: 'gpt-realtime-2.1', instructions,
+      type: 'realtime', model: 'gpt-realtime-2.1', instructions: scenario.instructions + '\n' + instructions,
       audio: {
         input: { turn_detection: { type: 'semantic_vad', eagerness: 'medium' },
           transcription: { model: 'gpt-4o-mini-transcribe' } },

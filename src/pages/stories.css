@@ -25,3 +25,5 @@
 .story-library li a:hover span { text-decoration: underline; }
 .story-library li span { font: 1.4rem/1.25 Georgia, serif; }
 .story-library li small { color: var(--ink); white-space: nowrap; }
+.story-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding: 1.5rem 0 .5rem; }
+.story-finish > a { color: var(--accent); font-weight: 800; }

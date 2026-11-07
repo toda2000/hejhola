@@ -45,7 +45,7 @@ export function chooseBakeryPhrase(turns: Turn[]): Phrase | null {
       // Prefer a useful free-form Spanish order over recapping the greeting.
       if (/^(?:[¿¡])?(?:quiero|quisiera|me gustaría|tiene[n]?|cuánto|puedo|puede[s]?|prefiero)\b/iu.test(line)
         && !/\b(how|what|say|hur|säger|heter)\b/iu.test(line)) consider(3 + bonus, line, '')
-      else if (speaker === 'Baker' && line.length > 5 && !opening) consider(0, line, '')
+      else if (speaker !== 'You' && line.length > 5 && !opening) consider(0, line, '')
     }
   }
   return best

@@ -2599,3 +2599,13 @@ body:has(.table-dialog[open]) { overflow: hidden; }
 .seat-scroll .caption-translation { font-size: clamp(1.8rem, 6vw, 3.1rem); }
 .seat-scroll .caption-original { color: #4b605d; }
 .seat-waiting { font-size: 1.25rem; }
+.speaking-scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.speaking-scenarios > a { display: block; padding: 1.4rem; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); }
+.speaking-scenarios h2 { font: bold 1.65rem/1.2 Georgia, serif; margin-bottom: .8rem; }
+.speaking-scenarios p { margin: .7rem 0; }
+.speaking-scenarios span { color: #465f66; font-size: .9rem; }
+.speaking-scenarios > a:hover { border-color: var(--accent); }
+.learning-activity { margin: 1.5rem 0; }
+.learning-activity h2 { font-size: 1.15rem; font-weight: 800; margin-bottom: .65rem; }
+.learning-activity > a { display: flex; flex-direction: column; gap: .3rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.learning-activity span { color: #465f66; font-size: .9rem; }

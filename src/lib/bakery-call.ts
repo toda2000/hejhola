@@ -1,4 +1,5 @@
-export type Turn = { speaker: 'Baker' | 'You'; text: string }
+import { speakingScenarios } from '../content/speaking-scenarios'
+export type Turn = { speaker: 'Baker' | 'Barista' | 'Vendor' | 'You'; text: string }
 type CallEvents = {
   status: (message: string) => void
   turn: (turn: Turn) => void
@@ -9,7 +10,8 @@ type CallEvents = {
 
 // Allocate resources only inside this explicit Start action. close() also invalidates
 // pending getUserMedia and token requests which cannot themselves be cancelled.
-export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents) {
+export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery') {
+  const partner = speakingScenarios.find(s => s.id === scenarioId)?.role ?? 'Baker'
   const abort = new AbortController()
   let stream: MediaStream | undefined
   let peer: RTCPeerConnection | undefined
@@ -41,8 +43,8 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } })
       if (closed) { mic.getTracks().forEach(track => track.stop()); return }
       stream = mic
-      events.status('Connecting to the baker…')
-      timeout = setTimeout(() => finish('The baker could not connect. Check your connection and retry.'), 30000)
+      events.status('Connecting…')
+      timeout = setTimeout(() => finish('The partner could not connect. Check your connection and retry.'), 30000)
       const access = await token()
       if (closed) return
       peer = new RTCPeerConnection()
@@ -65,7 +67,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
         clearTimeout(timeout)
         timeout = setTimeout(() => finish(), 180000)
         events.started()
-        events.status('Mic on · waiting for the baker')
+        events.status('Mic on · waiting for your partner')
         channel!.send(JSON.stringify({ type: 'response.create' }))
       }
       // Output transcription can arrive ahead of playback. Only keep complete,
@@ -75,7 +77,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       function publishPlayed(id: string) {
         const text = transcripts.get(id)
         if (!played.has(id) || !text) return
-        events.turn({ speaker: 'Baker', text })
+        events.turn({ speaker: partner, text })
         transcripts.delete(id)
         played.delete(id)
       }
@@ -85,7 +87,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
         try { event = JSON.parse(data) } catch { return }
         switch (event.type) {
           case 'output_audio_buffer.started':
-            events.status('Baker speaking · mic on'); break
+            events.status(partner + ' speaking · mic on'); break
           case 'output_audio_buffer.stopped':
             played.add(event.response_id)
             publishPlayed(event.response_id)
@@ -96,7 +98,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
           case 'input_audio_buffer.speech_started':
             events.status('Listening to you'); break
           case 'input_audio_buffer.speech_stopped':
-            events.status('Mic on · waiting for the baker'); break
+            events.status('Mic on · waiting for your partner'); break
           case 'conversation.item.input_audio_transcription.completed':
             if (event.transcript?.trim()) events.turn({ speaker: 'You', text: event.transcript.trim() })
             break
@@ -105,7 +107,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
             publishPlayed(event.response_id)
             break
           case 'response.done':
-            if (event.response?.status === 'failed') finish('The baker could not reply. Try connecting again.')
+            if (event.response?.status === 'failed') finish('Your partner could not reply. Try connecting again.')
             break
           case 'error':
             finish('The voice service interrupted the call. You can try again.')
@@ -114,7 +116,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       const offer = await peer.createOffer()
       await peer.setLocalDescription(offer)
       if (closed) return
-      const result = await fetch('/.netlify/functions/bakery', {
+      const result = await fetch('/.netlify/functions/bakery?scenario=' + encodeURIComponent(scenarioId), {
         method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/sdp' },
         body: offer.sdp, signal: abort.signal,
       })

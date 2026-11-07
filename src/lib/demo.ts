@@ -109,6 +109,7 @@ export function createDemoClient(language: Language): SupabaseClient {
   } catch {
     db = createData()
   }
+  db.learning_progress ??= []
   const userId = language === 'es' ? ES_ID : SV_ID
   const persist = () => localStorage.setItem(storageKey, JSON.stringify(db))
   persist()
@@ -326,6 +327,24 @@ export function createDemoClient(language: Language): SupabaseClient {
     ) => {
       if (db.practice_events.some((e) => e.id === args.p_event_id))
         return { data: null, error: null }
+      if (_name === 'record_learning_activity') {
+        const p = args.p_payload
+        const old = db.learning_progress.find(r => r.user_id === p.user_id && r.kind === p.kind && r.content_id === p.content_id && r.language === p.language)
+        const completed = old?.completed_at
+        await new Query('learning_progress').upsert({
+          ...p, position: Math.max(old?.position ?? 0, p.position),
+          completed_at: p.complete ? p.updated_at : completed ?? null,
+          updated_at: old && old.updated_at > p.updated_at ? old.updated_at : p.updated_at,
+        }, { onConflict: 'user_id,kind,content_id,language' }).execute()
+        if (p.complete && (p.kind === 'speaking' || !completed))
+          await new Query('game_sessions').insert({
+            user_id: p.user_id, game_type: p.kind + ':' + p.language + ':' + p.content_id,
+            xp: 15, score: 0, duration_s: p.duration_s, played_at: p.updated_at,
+          }).execute()
+        db.practice_events.push({ id: args.p_event_id })
+        persist()
+        return { data: null, error: null }
+      }
       if (args.p_kind === 'review')
         await new Query('srs_state').upsert(args.p_payload.srs).execute()
       await new Query(

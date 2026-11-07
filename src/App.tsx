@@ -55,7 +55,7 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/practice/stories/:storyId?" element={<Stories />} />
-          <Route path="/practice/speaking" element={<Speaking />} />
+          <Route path="/practice/speaking/:scenarioId?" element={<Speaking />} />
           <Route path="/practice/interpreter" element={<Interpreter />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/packs" element={<Packs />} />

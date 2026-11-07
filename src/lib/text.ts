@@ -6,7 +6,7 @@ export function normalize(text: string): string {
     .normalize('NFC')
     .toLowerCase()
     .trim()
-    .replace(/[¿?¡!.,]/g, '')
+    .replace(/[¿?¡!.,“”„«»"]/g, '')
     .replace(/\s+/g, ' ')
 }
 // Arcade letter games use this; answer checking preserves å, ä, ö and ñ.
@@ -20,7 +20,19 @@ export function matchAnswer(
   input: string,
   expected: string,
   strict = false,
+  alternatives: string[] = [],
 ): AnswerMatch {
+  const candidates = strict ? [expected] : [...answerForms(expected), ...alternatives]
+  const matches = candidates.map(candidate => matchSingle(input, candidate, strict))
+  return matches.includes('correct') ? 'correct' : matches.includes('close') ? 'close' : 'wrong'
+}
+
+// Older vocabulary stored slash-separated alternatives and explanatory notes inline.
+export function answerForms(text: string): string[] {
+  return text.split(/\s+\/\s+/u).map(part => part.replace(/\s+\([^()]*\)\s*$/u, '').trim()).filter(Boolean)
+}
+
+function matchSingle(input: string, expected: string, strict: boolean): AnswerMatch {
   const a = normalize(input),
     b = normalize(expected)
   if (a === b) return 'correct'

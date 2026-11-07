@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import LearningActivity from '../components/LearningActivity'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchTrickyWords } from '../lib/focus'
 import type { FocusWord } from '../lib/focus'
@@ -138,6 +139,7 @@ export default function Progress() {
           <h1 className="text-xl font-bold text-slate-100">Your progress</h1>
           <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">Home</Link>
         </div>
+        <LearningActivity />
 
         {error ? <ErrorNotice message={error} retry={() => setAttempt(v => v + 1)} /> : days === null ? (
           <p className="mt-8 text-slate-400">Loading...</p>

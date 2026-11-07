@@ -75,7 +75,7 @@ export default function TypingExercise({
   function submit(e: FormEvent) {
     e.preventDefault()
     if (feedback || !input.trim()) return
-    setFeedback(matchAnswer(input, expected, mode === 'dictation'))
+    setFeedback(matchAnswer(input, expected, mode === 'dictation', mode === 'translation' ? word?.[game.target === 'sv' ? 'sv_answers' : 'es_answers'] ?? [] : []))
     if (mode !== 'dictation') speak(expected, game.target, 0.9, true)
   }
   function next() {

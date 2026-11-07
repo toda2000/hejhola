@@ -101,6 +101,9 @@ export default function PackDetail() {
         .update({
           sv: editing.sv.trim(),
           es: editing.es.trim(),
+          sv_answers: editing.sv === words.find(w => w.id === editing.id)?.sv ? editing.sv_answers : null,
+          es_answers: editing.es === words.find(w => w.id === editing.id)?.es ? editing.es_answers : null,
+          learning_note: editing.sv === words.find(w => w.id === editing.id)?.sv && editing.es === words.find(w => w.id === editing.id)?.es ? editing.learning_note : null,
           sv_example: editing.sv_example?.trim() || null,
           es_example: editing.es_example?.trim() || null,
           sv_article: editing.sv_article,
@@ -371,6 +374,7 @@ export default function PackDetail() {
                 <span lang="es">{w.es}</span>
                 {w.sv_example && <small lang="sv">{w.sv_example}</small>}
                 {w.es_example && <small lang="es">{w.es_example}</small>}
+                {w.learning_note && <small>{w.learning_note}</small>}
               </div>
               <div className="word-actions">
                 <button

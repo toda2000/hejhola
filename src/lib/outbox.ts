@@ -1,7 +1,7 @@
 export interface PracticeEvent {
   id: string
   userId: string
-  kind: 'review' | 'log' | 'session'
+  kind: 'review' | 'log' | 'session' | 'activity'
   payload: Record<string, unknown>
   srsSaved?: boolean
 }
@@ -32,7 +32,7 @@ export class PracticeOutbox {
         event &&
         typeof event.id === 'string' &&
         typeof event.userId === 'string' &&
-        ['review', 'log', 'session'].includes(event.kind) &&
+        ['review', 'log', 'session', 'activity'].includes(event.kind) &&
         event.payload &&
         typeof event.payload === 'object',
     )

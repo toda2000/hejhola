@@ -268,7 +268,7 @@ function DuelSegment({
   function submitTyped(e: FormEvent) {
     e.preventDefault()
     if (feedback !== null || input.trim() === '') return
-    next(isAnswerCorrect(input, word[target]))
+    next([word[target], ...(word[target === 'sv' ? 'sv_answers' : 'es_answers'] ?? [])].some(answer => isAnswerCorrect(input, answer)))
   }
 
   function tapLetter(i: number) {

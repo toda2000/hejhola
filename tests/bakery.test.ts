@@ -28,6 +28,7 @@ test('the paid call is gated by server-verified household auth', async t => {
   })
   let valid = false
   let paidCalls = 0
+  const prompts: string[] = []
   const handler = t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (String(url) === 'https://test.invalid/auth/v1/user') {
       assert.equal(init.headers.authorization, 'Bearer signed-in')
@@ -38,12 +39,13 @@ test('the paid call is gated by server-verified household auth', async t => {
     assert.equal(init.body.get('sdp'), 'v=0')
     const config = JSON.parse(init.body.get('session'))
     assert.equal(config.type, 'realtime')
+    prompts.push(config.instructions)
     assert.equal(config.audio.input.turn_detection.type, 'semantic_vad')
     assert.equal(config.audio.input.turn_detection.eagerness, 'medium')
     paidCalls++
     return new Response('sdp-answer', { status: 201 })
   })
-  const offer = (authorization: string) => new Request('https://app.invalid/.netlify/functions/bakery', {
+  const offer = (authorization: string, scenario = 'bakery') => new Request('https://app.invalid/.netlify/functions/bakery?scenario=' + scenario, {
     method: 'POST', headers: { authorization, 'content-type': 'application/sdp' }, body: 'v=0',
   })
   assert.equal((await bakery(offer(''))).status, 401)
@@ -55,4 +57,21 @@ test('the paid call is gated by server-verified household auth', async t => {
   assert.equal(await response.text(), 'sdp-answer')
   assert.equal(response.headers.get('cache-control'), 'no-store')
   assert.equal(paidCalls, 1)
+  for (const scenario of ['cafe', 'market']) assert.equal((await bakery(offer('Bearer signed-in', scenario))).status, 200)
+  assert.match(prompts[0], /marraquetas/)
+  assert.match(prompts[1], /barista.*café/s)
+  assert.match(prompts[2], /paltas/)
+  for (const prompt of prompts) {
+    assert.match(prompt, /Swedish/)
+    assert.match(prompt, /más lento/)
+    assert.match(prompt, /full turn to try again/)
+  }
+  assert.equal((await bakery(offer('Bearer signed-in', 'invented'))).status, 400)
+  assert.equal(paidCalls, 3)
+})
+
+test('café and market recaps preserve what the learner said', () => {
+  for (const es of ['Quiero un café con leche.', 'Quisiera medio kilo de paltas.']) {
+    assert.equal(chooseBakeryPhrase([{ speaker: 'You', text: es }])?.es, es)
+  }
 })

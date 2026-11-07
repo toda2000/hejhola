@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { outbox } from '../lib/writes'
 import { Link } from 'react-router-dom'
+import LearningActivity from '../components/LearningActivity'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { buildQueue } from '../lib/queue'
@@ -36,6 +38,7 @@ export default function Home() {
   const { session, profile } = useAuth()
   const userId = session?.user.id
   const dailyGoal = profile?.daily_goal
+  const practiceRevision = useSyncExternalStore(outbox.subscribe, outbox.snapshot)
   const target = profile?.target_language ?? 'es'
   const voice = useVoiceAvailable(target)
   const [data, setData] = useState<{
@@ -47,8 +50,10 @@ export default function Home() {
   } | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const latestLoad = useRef(0)
   const load = useCallback(async () => {
     if (!userId || !dailyGoal) return
+    const request = ++latestLoad.current
     setLoading(true)
     setError('')
     try {
@@ -62,6 +67,7 @@ export default function Home() {
           .order('name'),
       ])
       if (packs.error) throw packs.error
+      if (request !== latestLoad.current) return
       setData({
         due: queue.dueCount,
         fresh: queue.newCount,
@@ -72,14 +78,14 @@ export default function Home() {
         word: queue.pool.find((w) => !w.sv.includes(' ') && w.sv.length < 15),
       })
     } catch (e) {
-      setError(errorMessage(e))
+      if (request === latestLoad.current) setError(errorMessage(e))
     } finally {
-      setLoading(false)
+      if (request === latestLoad.current) setLoading(false)
     }
   }, [userId, dailyGoal])
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, practiceRevision])
   const ready = !!data && data.due + data.fresh > 0
   const pct = data
     ? Math.min(100, (data.stats.todayXp / data.stats.dailyGoal) * 100)
@@ -114,10 +120,11 @@ export default function Home() {
         </div>
       </div>
       {error && <ErrorNotice message={error} retry={() => void load()} />}
+      <LearningActivity />
       {target === 'es' && (
         <Link className="exercise-row bakery-entry" to="/practice/speaking">
           <span className="exercise-icon"><Icon name="chat" /></span>
-          <span><strong>Practice speaking</strong><small>At a Chilean bakery · 3 minutes</small></span>
+          <span><strong>Practice speaking</strong><small>Bakery, café or market · 3 minutes</small></span>
           <Icon name="chevron" size={18} />
         </Link>
       )}
