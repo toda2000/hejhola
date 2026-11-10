@@ -16,7 +16,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     const vite=require('node:child_process').spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5193','--strictPort'],{cwd,env:{...process.env,VITE_SUPABASE_URL:'https://hejhola-test.invalid',VITE_SUPABASE_ANON_KEY:'test-public-key'},windowsHide:true,stdio:'ignore'})
     browser.on('disconnected',()=>vite.kill())
     for(let n=0;n<40;n++){try {if((await fetch(root)).ok)break}catch{} await new Promise(r=>setTimeout(r,200))}
-    const ctx = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:'block' })
+    const ctx = await browser.newContext({ viewport:{width:Number(process.env.HEJ_TEST_WIDTH || 390),height:844}, serviceWorkers:'block' })
     const page = await ctx.newPage()
     const errors = []
     page.on('pageerror',e=>errors.push(e.message))
@@ -40,11 +40,19 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     }, {access_token:tok,refresh_token:'fake',token_type:'bearer',expires_at:exp,expires_in:3600,user})
     const activities=[]; const db = {user_pack_state:[], learning_progress:[], packs:[],words:[],starred_words:[],profiles:[{id:user.id,target_language:language,display_name:'Test',daily_goal:30}]}
     let failSave=true
+    await page.route('**/.netlify/functions/speaking-memory*', route => route.fulfill({json:{phrases:db.words.map(w=>({id:w.id,text:w[language],meaning:w[swedish?'es':'sv']})).slice(0,3)}}))
+    await page.route('**/.netlify/functions/speaking-recap', route => {
+      const args=route.request().postDataJSON()
+      assert.equal(args.language,language)
+      assert(args.turns.some(t=>t.speaker==='You' && t.text===order))
+      return route.fulfill({json:{success:{quote:order,explanation:swedish?'Pediste pan para el desayuno.':'Du beställde bröd till frukost.',retry:'fixture-retry'},corrections:[]}})
+    })
     await page.route('https://hejhola-test.invalid/**',async route=>{
       const req=route.request(), url=new URL(req.url()), table=url.pathname.split('/').at(-1)
       const rows=db[table] || []
       const options={headers:{'access-control-allow-origin':'*','content-range':'0-0/0'}}
       if(req.method()==='POST'){
+        if(table==='ai_budget_status') return route.fulfill({...options,json:{remaining_cents:175,limit_cents:200}})
         if(table==='record_learning_activity') { activities.push(req.postDataJSON()); return route.fulfill({...options,status:204,body:''}) }
 
         if(table==='starred_words' && failSave){ failSave=false; return route.fulfill({...options,status:403,json:{message:'simulated failure'}}) }
@@ -112,6 +120,20 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     await page.evaluate(text=>window.baker.send(JSON.stringify({type:'conversation.item.input_audio_transcription.completed',transcript:text})),order)
     await page.locator('blockquote').filter({hasText:order}).waitFor()
     await click('End session'); await seen('Conversation completed · 15 XP')
+    await click('Get my recap')
+    await seen('You got this across')
+    await seen('No clear correction needed in this short exchange.')
+    await page.locator('.speaking-recap').scrollIntoViewIfNeeded()
+    await page.screenshot({path:path.join(require('node:os').tmpdir(),'hejhola-recap-'+language+'.png'),fullPage:true})
+    await click('Say it once more')
+    await seen('Your turn · mic listening')
+    await page.evaluate(text=>{
+      window.baker.send(JSON.stringify({type:'conversation.item.input_audio_transcription.completed',transcript:text}))
+      for(const e of [{type:'response.output_audio_transcript.done',transcript:'Bra!',response_id:'retry-answer'},{type:'output_audio_buffer.stopped',response_id:'retry-answer'}]) window.baker.send(JSON.stringify(e))
+    },order)
+    await seen('Review my retry')
+    assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
+    assert.equal(activities.length,1,'Retry must not duplicate conversation XP')
     await page.waitForFunction(()=>window.observedLock.released)
     assert.equal(await page.evaluate(()=>window.micTrack.readyState),'ended')
     assert.equal(await page.evaluate(()=>document.querySelector('audio').srcObject),null)
@@ -259,7 +281,7 @@ const cue = swedish ? 'Quisiera cuatro panecillos, por favor.' : 'Jag vill ha fy
     await page.getByRole('link',{name:'Start review',exact:true}).click()
     await page.getByRole('button',{name:'Show answer'}).waitFor()
     console.log('90-day gap, flashcards in round:',await page.locator('.round-progress').getAttribute('aria-valuemax'))
-    assert.deepEqual(scenarios,['bakery','bakery','cafe','market','cafe','market','free','free','story-after-work','story-lights-out','story-park-picnic','story-red-kite','story-neighbours-plant']); assert.equal(activities.length,9); assert.equal(calls,13); assert.deepEqual(errors,[])
+    assert.deepEqual(scenarios,['bakery','bakery','bakery','cafe','market','cafe','market','free','free','story-after-work','story-lights-out','story-park-picnic','story-red-kite','story-neighbours-plant']); assert.equal(activities.length,9); assert.equal(calls,14); assert.deepEqual(errors,[])
     console.log(language, 'PASS: home/Practice entries, all scenarios, language routing, demo guard, denied mic, retry, loopback audio, end, phrase translation, saved language pair after reload, Swedish/Spanish review, XP language, route cleanup.')
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

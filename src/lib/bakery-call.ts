@@ -11,7 +11,7 @@ type CallEvents = {
 
 // Allocate resources only inside this explicit Start action. close() also invalidates
 // pending getUserMedia and token requests which cannot themselves be cancelled.
-export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery', language: Language = 'es') {
+export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>, events: CallEvents, scenarioId = 'bakery', language: Language = 'es', options: { reuse?: boolean; retry?: string } = {}) {
   const partner = findScenario(scenarioId, language)?.role ?? 'Partner'
   const abort = new AbortController()
   let stream: MediaStream | undefined
@@ -19,6 +19,17 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
   let channel: RTCDataChannel | undefined
   let timeout: ReturnType<typeof setTimeout>
   let closed = false
+  let stopTicket = '', accessToken = ''
+  let duration = options.retry ? 60 : speakingDuration(scenarioId)
+  function stopServer() {
+    if (!stopTicket) return
+    const ticket = stopTicket
+    stopTicket = ''
+    void fetch('/.netlify/functions/voice-stop', { method: 'POST', keepalive: true,
+      headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket }),
+    }).catch(() => {}) // The independent server guard is the fallback.
+  }
   function close() {
     if (closed) return
     closed = true
@@ -29,6 +40,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
     peer?.close()
     audio.pause()
     audio.srcObject = null
+    stopServer()
   }
   function finish(message?: string) {
     if (closed) return
@@ -47,6 +59,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       events.status('Connecting…')
       timeout = setTimeout(() => finish('The partner could not connect. Check your connection and retry.'), 30000)
       const access = await token()
+      accessToken = access
       if (closed) return
       peer = new RTCPeerConnection()
       peer.onconnectionstatechange = () => {
@@ -66,7 +79,7 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       channel.onopen = () => {
         if (closed) return
         clearTimeout(timeout)
-        timeout = setTimeout(() => finish(), speakingDuration(scenarioId) * 1000)
+        timeout = setTimeout(() => finish(), duration * 1000)
         events.started()
         events.status('Mic on · waiting for your partner')
         channel!.send(JSON.stringify({ type: 'response.create' }))
@@ -117,8 +130,8 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
       const offer = await peer.createOffer()
       await peer.setLocalDescription(offer)
       if (closed) return
-      const result = await fetch('/.netlify/functions/bakery?scenario=' + encodeURIComponent(scenarioId) + '&language=' + language, {
-        method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/sdp' },
+      const result = await fetch('/.netlify/functions/bakery?scenario=' + encodeURIComponent(scenarioId) + '&language=' + language + '&reuse=' + (options.reuse === false ? '0' : '1'), {
+        method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/sdp', ...(options.retry ? { 'X-Speaking-Retry': options.retry } : {}) },
         body: offer.sdp, signal: abort.signal,
       })
       if (!result.ok || !result.headers.get('content-type')?.includes('application/sdp')) {
@@ -126,6 +139,10 @@ export function bakeryCall(audio: HTMLAudioElement, token: () => Promise<string>
         throw new Error(detail.error || 'Voice server unavailable. Run Netlify Dev locally or check the deployed function.')
       }
       const sdp = await result.text()
+      stopTicket = result.headers.get('x-voice-stop') || ''
+      const serverDuration = Number(result.headers.get('x-voice-duration'))
+      if (serverDuration > 0 && serverDuration <= duration) duration = serverDuration
+      if (closed) stopServer()
       if (!closed) await peer.setRemoteDescription({ type: 'answer', sdp })
     } catch (error) {
       if (closed) return

@@ -9,6 +9,9 @@ import type { SpeakingScenario } from '../content/speaking-scenarios'
 import { recordLearning } from '../lib/learning'
 import { interpreterRequest } from '../lib/interpreter'
 import SyncStatus from '../components/SyncStatus'
+import SpeakingRecap from '../components/SpeakingRecap'
+import AiAllowance from '../components/AiAllowance'
+import { speakingRequest } from '../lib/speaking-api'
 import { useAuth } from '../auth/AuthProvider'
 import { Icon } from '../components/UI'
 import { bakeryCall } from '../lib/bakery-call'
@@ -49,6 +52,9 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
   const pickPhrase = free || !!story
   const duration = speakingDuration(scenario.id)
   const [selectedPhrase, setSelectedPhrase] = useState('')
+  const [reuse, setReuse] = useState(true)
+  const [saved, setSaved] = useState<{ id: string; text: string; meaning: string }[]>([])
+  const [memoryError, setMemoryError] = useState('')
   const audio = useRef<HTMLAudioElement>(null)
   const call = useRef<ReturnType<typeof bakeryCall> | null>(null)
   const turns = useRef<Turn[]>([])
@@ -66,6 +72,14 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
   const startedAt = useRef(0)
   const [earned, setEarned] = useState(false)
   const translation = useRef<AbortController | null>(null)
+  useEffect(() => {
+    if (isDemo || phase === 'calling') return
+    const abort = new AbortController()
+    void speakingRequest('speaking-memory?language=' + language, undefined, abort.signal).then(data => {
+      if (!abort.signal.aborted) { setSaved(data.phrases); setMemoryError('') }
+    }).catch(() => { if (!abort.signal.aborted) setMemoryError('Saved phrases could not load. You can turn reuse off and practise without them.') })
+    return () => abort.abort()
+  }, [userId, language, phase, pack])
   const finish = useCallback(() => {
     if (!call.current) return false
     call.current.close()
@@ -123,7 +137,7 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
       status: setStatus, ended: end, started: () => { startedAt.current = Date.now(); setDeadline(Date.now() + duration * 1000) },
       blockedAudio: () => setBlockedAudio(true),
       turn: turn => { turns.current.push(turn); setCaption(turn) },
-    }, scenario.id, language)
+    }, scenario.id, language, { reuse })
     call.current = active
     void active.start()
   }
@@ -174,7 +188,12 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
         {free && <p>End whenever you like. The session closes automatically after 10 minutes.</p>}
         <p>Stuck on a word? Ask in {nativeName} or English. To slow things down, say <span lang={language}>{language === 'sv' ? '“Prata långsammare, tack.”' : '“Más lento, por favor.”'}</span></p>
         {isDemo ? <p>Live voice needs a household sign-in. <a className="text-link" href="/?demo=off">Go to sign-in</a></p> :
-          <><p>Starting connects your microphone to OpenAI and uses API credits. Leaving the page ends the call.</p>
+          <><div className="speaking-memory"><label><input type="checkbox" checked={reuse} onChange={e => setReuse(e.target.checked)} />Bring my saved phrases into this conversation</label>
+          {reuse && saved.length > 0 && <><p>Your partner will look for natural chances to use:</p><ul>{saved.map(p => <li key={p.id}><span lang={language}>{p.text}</span></li>)}</ul></>}
+          {reuse && !saved.length && !memoryError && <p>Save a phrase after a conversation to bring it into the next one.</p>}
+          {reuse && memoryError && <p role="status">{memoryError}</p>}</div>
+          <AiAllowance refresh={phase} />
+          <p>Starting connects your microphone to OpenAI and uses API credits. Leaving the page ends the call. A spending limit may end it early.</p>
           <button className="button primary" onClick={start}>{error ? 'Try again' : 'Start conversation'}</button></>}
       </>}
       {phase === 'calling' && <>
@@ -194,6 +213,7 @@ function Conversation({ userId, scenario, language }: { userId: string; scenario
         </div>}
         {earned && <p role="status">Conversation completed · 15 XP</p>}
         <SyncStatus />
+        <SpeakingRecap turns={turns.current} language={language} userId={userId} />
         <h2>{phrase ? 'A phrase from your conversation' : 'Session ended'}</h2>
         {phrase ? <>
           {pickPhrase && <label htmlFor="conversation-phrase">Choose a phrase in {languageName}

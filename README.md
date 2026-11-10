@@ -77,6 +77,33 @@ Only starting a signed-in call connects to OpenAI voice. The browser releases th
 
 The server validates the Supabase access token and sends the offer and selected scenario instructions to OpenAI. The scenario is validated against the shared list in `src/content/speaking-scenarios.ts`. Audio travels over WebRTC. See the [official OpenAI WebRTC guide](https://developers.openai.com/api/docs/guides/voice-webrtc).
 
+### Speaking recap, retry and shared AI allowance
+
+After a conversation, choose **Get my recap** for one communication success and up to two clear corrections. Feedback is transcript-based and can inherit recognition mistakes; it is not a pronunciation score. Explanations are in Swedish when practising Spanish and Spanish when practising Swedish. Uncertain corrections are omitted. Quotes are checked against indexed learner turns; partner lines cannot become learner evidence. GPT-4.1 produces the recap, with a 20 KB UTF-8 request bound and 1,200 output-token limit.
+
+**Try saying it again** (or **Say it once more**) opens a one-minute spoken exercise. The partner models the selected phrase, waits for an attempt and responds. Retry tickets are signed, expire after 24 hours and belong to the originating account and language. Retry audio closes on End, navigation or a hidden tab, and requests a screen wake lock.
+
+Before the next conversation, **Bring my saved phrases into this conversation** lists up to three recent phrases from your own active Speaking practice collection. Uncheck it to practise without them. An inactive collection stays inactive. Existing words, review schedules and progress are preserved.
+
+Both existing household accounts share a HejHola-only **$2 daily reservation allowance**, reset at midnight UTC. It does not share CV Analyzer's ledger. Migration `20261110180758_speaking_budget.sql` creates private allowance tables and freezes membership to existing profiles. Apply only this new migration; the earlier local migration history does not match hosted history, so do not run an unrestricted `supabase db push`.
+
+Reservations are conservative and are not refunded when a request fails or ends early:
+
+| Operation | Reservation |
+| --- | ---: |
+| Three-minute speaking scenario | $0.75 |
+| Free conversation, up to ten minutes | $1.50 |
+| One-minute retry | $0.25 |
+| Interpreter transcription, up to ten minutes | $0.25 |
+| Each partial/final phrase or word translation | $0.02 |
+| Each speaking recap | $0.06 |
+
+Admission is serialized in PostgreSQL across both accounts and all function instances. Unknown operations, missing configuration, failed account checks and failed reservations block paid requests. The browser cannot change prices, refund reservations, inspect the private ledger, or impersonate another account. Watchdog state changes also require a random per-reservation capability retained only on the server.
+
+Speaking and interpreter startup wait for a Netlify background watchdog to connect to the provider call. If that fails, the server hangs up and returns an error. The watchdog enforces an absolute deadline and stops speaking when conservative response usage approaches its reservation. An authenticated, signed stop endpoint ends the provider call on End/navigation; the watchdog is the fallback when the browser disappears. The callback uses Netlify's trusted `context.deploy.id` and `context.site.name`, so preview calls stay with their preview worker. `URL` points to production even for a preview, and `DEPLOY_URL` is not a runtime variable. Never derive this credential-bearing callback from request headers. Local isolated tests may supply a trusted `DEPLOY_URL` explicitly. Background Functions must be available on the site. Previews require an explicit OpenAI key for their deploy context; Netlify may otherwise inject its own AI Gateway credential, which is not valid for direct OpenAI requests. Plain Vite is suitable for UI tests; live calls need deployed Netlify Functions, including the background worker.
+
+**This is not a guaranteed OpenAI billing cap.** Usage arrives after responses, transcription has separate costs, price changes and in-flight work can affect totals, and provider/network/worker failures can prevent timely hangup. Direct Realtime clients are not an adversarial billing boundary. Keep the OpenAI project dedicated if provider-level isolation from other apps is required, and monitor provider usage. The app's displayed balance is reserved allowance, not actual billed cost. Stories and saved-word practice remain available when the allowance is exhausted.
+
 ### Reading and saved vocabulary
 
 Story position and completion are saved per account, story and reading language. The library shows **Continue reading** or **Completed**; Today and Progress link to recent reading and speaking. **Finish story** awards 15 XP for the first completion in that language. Earlier untracked reading cannot be reconstructed. The existing account-scoped offline queue retains progress updates and completions for retry, while migration 008 makes server recording atomic and idempotent. Reading position never moves backward when older device updates arrive.
@@ -89,7 +116,7 @@ Migration `008_learning_activity.sql` was applied to the existing project on 202
 
 From Today or Practice, open **Live Interpreter**, choose the language each person reads, and tap **Start conversation**. Lay the phone flat with the top edge toward your partner. By default, Spanish captions face the person across the table and Swedish captions face you. Each half keeps its latest incoming translation visible with the original underneath. Either person can speak again after a pause or end the conversation using the button facing them. Ending releases the mic immediately while the last caption finishes. In review, **Caption timing** shows the delay from detected speech to the first translated text for each turn.
 
-The same private server settings and Netlify Dev startup as the speaking partner are required. The function verifies household authentication, mints a short-lived OpenAI credential for one multilingual transcription stream and translates partial and final phrases with recent conversation context. The permanent key needs access to `gpt-live-transcribe` and `gpt-4.1-mini`. See [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
+The same private server settings and Netlify Dev startup as the speaking partner are required. The function verifies household authentication, creates one multilingual transcription call through a server-mediated SDP exchange and translates partial and final phrases with recent conversation context. The permanent key needs access to `gpt-live-transcribe` and `gpt-4.1-mini`. PCM audio and transcript events use a WebRTC data channel with the existing local pause detection; no reusable OpenAI credential is sent to the browser. Both the client and a Netlify background watchdog stop listening after ten minutes. See [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
 
 Use the selector underneath a finished caption to save the whole phrase or one word. Swedish–Spanish pairs go to **Speaking practice** and **Saved words**. Other combinations use the account's **Practice on this device** list in the interpreter, where tapping the original reveals the translation. The conversation itself lasts until you leave or choose **New conversation**. Only explicitly saved items are kept by HejHola.
 
@@ -104,7 +131,7 @@ npm run test:browser
 
 Unit tests cover answer matching, accents, sentence alternatives, review intervals, history pagination, streak rules and queue failure/reload/account isolation. The optional browser check uses an installed Chrome through CDP, with a fresh temporary profile and fictional demo data. On Windows it locates the normal Chrome installation; set `HEJHOLA_CHROME` to another executable path if needed. It checks all main routes, a completed practice round, corrections, word editing/import, preference persistence and widths of 1440, 390 and 320 pixels. Screenshots are written to a temporary folder.
 
-With Playwright and Chrome available, `node scripts/check-learning.cjs`, `node scripts/check-speaking.cjs es` and `node scripts/check-speaking.cjs sv` run the focused reading and voice regression checks. Set `PLAYWRIGHT_MODULE` to an existing Playwright module directory if it is not locally installed. They use fictional demo data or mocked account requests and loopback audio, not production user writes or paid calls. The reading check also accepts a deployed origin as its first argument, always in demo mode.
+With Playwright and Chrome available, `node scripts/check-learning.cjs`, `node scripts/check-speaking.cjs es` and `node scripts/check-speaking.cjs sv` and `node scripts/check-interpreter.cjs` run the focused reading and voice regression checks. Set `PLAYWRIGHT_MODULE` to an existing Playwright module directory if it is not locally installed. They use fictional demo data or mocked account requests and loopback audio, not production user writes or paid calls. The reading check also accepts a deployed origin as its first argument, always in demo mode.
 
 The local upgrade was also checked with intercepted Supabase requests to simulate failed reads, failed deletes and unsynced rounds. Reading/saved-word browser checks cover accepted alternatives, source context, preserving an explicit collection Off setting, resume after navigation, completion and XP after reload, and both reading languages. Speaking browser checks use loopback WebRTC to cover denied mic access, connection recovery, all four modes in both languages, End/timeout/navigation cleanup, wake lock, recap translation and phrase saving. Free-conversation checks include staying connected past three minutes, automatic closing at ten minutes, selecting arbitrary-topic phrases, recovery from a failed translation and finding saved phrases after reload. Database checks run as an authenticated account inside a rolled-back transaction. Live OpenAI calls have verified opening audio and responses to text learner turns; this does not replace testing microphone recognition or conversational pacing on a real phone.
 

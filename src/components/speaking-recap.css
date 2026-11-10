@@ -1,0 +1,16 @@
+.speaking-recap { border-top: 1px solid var(--line, #e5ebeb); margin-block: 1.5rem; padding-block: 1.5rem; text-align: left; }
+.recap-eyebrow { color: var(--primary, #138568); font-size: .85rem; margin-bottom: .35rem; }
+.speaking-recap h2 { margin-top: 0; }
+.speaking-recap h3 { margin-bottom: .6rem; }
+.recap-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.recap-comparison > div { padding-left: .9rem; border-left: 2px solid var(--line, #e5ebeb); }
+.recap-comparison p { margin-top: .35rem; overflow-wrap: anywhere; }
+.recap-correction, .recap-retry { margin-block: 1.5rem; }
+.recap-note, .ai-allowance { font-size: .88rem; color: var(--muted, #62777d); }
+.ai-allowance { margin-block: 1rem; text-align: left; }
+.ai-allowance summary { cursor: pointer; padding-block: .5rem; }
+.speaking-memory { text-align: left; margin-block: 1rem; }
+.speaking-memory label { display: flex; align-items: center; gap: .6rem; }
+.speaking-memory input[type=checkbox] { width: auto; }
+.speaking-memory ul { padding-left: 1.3rem; }
+@media (max-width: 440px) { .recap-comparison { grid-template-columns: 1fr; } }

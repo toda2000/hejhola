@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useScreenAwake } from '../lib/use-screen-awake'
 import TableConversation from '../components/TableConversation'
+import AiAllowance from '../components/AiAllowance'
+import '../components/speaking-recap.css'
 import { useAuth } from '../auth/AuthProvider'
 import { isDemo } from '../lib/supabase'
 import { captionBook, interpreterRequest, languages, other } from '../lib/interpreter'
@@ -72,6 +74,8 @@ function InterpreterRoom({ user }: { user: string }) {
           {Object.entries(languages).map(([code, name]) => <option value={code} key={code}>{name}</option>)}
         </select></label>)}
     </div>
+    <AiAllowance refresh={phase} />
+    <p>Each conversation stops after 10 minutes and reserves $0.25 of the shared allowance for transcription. Translations use additional small reservations.</p>
     {isDemo ? <p>Sign in to your household account to listen. <a className="text-link" href="/?demo=off">Go to sign-in</a></p> :
       <div className="interpreter-bar">
         <span role="status">{phase === 'review' ? 'Mic off · review your conversation' : 'Starting sends speech to OpenAI for captions.'}</span>
