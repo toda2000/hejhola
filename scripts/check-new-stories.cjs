@@ -6,6 +6,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const repo = path.resolve(__dirname, '..')
 const root = process.argv[2] || 'http://127.0.0.1:5196'
 const additions = [
+  {id:'wrong-cake',partner:'Valentina',sv:'Fel tårta',es:'La torta equivocada',word:{sv:'en tårta',es:'una torta'},meaning:{sv:'una torta',es:'en tårta'},lines:8,scenes:1},
+  {id:'journey-book',partner:'Elena',sv:'En bok för resan',es:'Un libro para el viaje',word:{sv:'en tjock bok.',es:'un libro grueso.'},meaning:{sv:'un libro grueso',es:'en tjock bok'},lines:8,scenes:1},
+  {id:'repaired-radio',partner:'Esteban',sv:'Radion som fick liv igen',es:'La radio volvió a sonar',word:{sv:'en gammal radio.',es:'una radio antigua.'},meaning:{sv:'una radio antigua',es:'en gammal radio'},lines:10,scenes:1},
   {id:'park-picnic',partner:'Camila',sv:'En plats i skuggan',es:'Un lugar a la sombra',word:{sv:'två smörgåsar',es:'dos sándwiches'},meaning:{sv:'dos sándwiches',es:'två smörgåsar'},lines:8},
   {id:'red-kite',partner:'Nico',sv:'Den röda draken',es:'El volantín rojo',word:{sv:'en röd drake',es:'un volantín'},meaning:{sv:'un volantín rojo',es:'en drake (att flyga med)'},lines:8},
   {id:'neighbours-plant',partner:'Rosa',sv:'Grannens växt',es:'La planta de la vecina',word:{sv:'vattna',es:'regar'},meaning:{sv:'regar',es:'vattna'},lines:10},
@@ -25,7 +28,7 @@ const additions = [
       const db=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('hejhola-demo-data-v1')))
       await page.goto(root+'/practice/stories?demo='+language)
       await page.locator('.story-library li').first().waitFor()
-      assert.equal(await page.locator('.story-library li').count(),11)
+      assert.equal(await page.locator('.story-library li').count(),14)
       await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())))
       await page.screenshot({path:path.join(captures,'library-mobile-'+language+'.png'),fullPage:true})
       await page.setViewportSize({width:1440,height:1000})
@@ -40,10 +43,11 @@ const additions = [
         await page.getByRole('button',{name:'Save for practice',exact:true}).click()
         await page.getByRole('link',{name:'Saved · View in Words',exact:true}).click()
         await page.reload()
-        await page.getByText(story.word[language],{exact:true}).first().waitFor()
+        const savedText=story.word[language].replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'')
+        await page.getByText(savedText,{exact:true}).first().waitFor()
         const data=await db()
         const collection=data.packs.find(p=>p.slug.startsWith('stories-'))
-        const saved=data.words.find(w=>w.pack_id===collection?.id&&w[language]===story.word[language])
+        const saved=data.words.find(w=>w.pack_id===collection?.id&&w[language]===savedText)
         assert(saved,'Saved word is present after reloading Words')
         assert(data.starred_words.some(s=>s.word_id===saved.id))
         assert(saved.sv_example&&saved.es_example)
@@ -53,7 +57,7 @@ const additions = [
         await page.getByRole('button',{name:'Save for practice',exact:true}).click()
         await page.getByRole('link',{name:'Saved · View in Words',exact:true}).waitFor()
         await page.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()})))
-        assert.equal(await page.locator('.story-scene').count(),2)
+        assert.equal(await page.locator('.story-scene').count(),story.scenes ?? 2)
         await page.locator('.story-scene').last().scrollIntoViewIfNeeded()
         await page.screenshot({path:path.join(captures,story.id+'-'+language+'.png')})
         await page.getByRole('button',{name:'Finish story · 15 XP',exact:true}).click()
@@ -70,7 +74,7 @@ const additions = [
       assert.equal(paid,0,'Reading, lookups and discovery do not call paid APIs')
       assert.deepEqual(errors,[])
       await context.close()
-      console.log(language,'PASS: 3 new readers, 9 images, word/sentence translations, word save/reload/source context, completion, character handoffs, no paid reading requests')
+      console.log(language,'PASS:',additions.length,'readers, all images, word/sentence translations, word save/reload/source context, completion, character handoffs, no paid reading requests')
     }
   } finally { await browser?.close();if(server)server.kill() }
 })().catch(e=>{console.error(e);process.exitCode=1})

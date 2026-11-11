@@ -1,5 +1,6 @@
 import { afterWork } from './after-work.ts'
 import { moreStories } from './more-stories.ts'
+import { everydayStories } from './everyday-stories.ts'
 import type { StoryLine } from './after-work'
 import type { Language } from '../lib/types'
 
@@ -12,6 +13,7 @@ export interface Story {
 }
 
 export const stories: Story[] = [
+  ...everydayStories,
   ...moreStories,
   {
     id: 'one-more-lemon', title: { sv: 'En citron till', es: 'Un limón más' }, level: 'Easy',

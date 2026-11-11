@@ -6,7 +6,7 @@ THESIS: Today invites the learner into one illustrated scene, then connects read
 
 OWN-WORLD: Extend HejHola's existing teal-green controls, white app shell and warm painted story art. Serif story titles belong to the established reader; navigation and controls retain the app's sans-serif. No new or regenerated character artwork.
 
-STORY: Read with free translations, join an AI character after the ending, keep an actual phrase. The character waits for the learner rather than testing comprehension. All eleven stories work in Swedish and Chilean Spanish.
+STORY: Read with free translations, join an AI character after the ending, keep an actual phrase. The character waits for the learner rather than testing comprehension. All fourteen stories work in Swedish and Chilean Spanish.
 
 FIRST VIEWPORT: Greeting, story headline and difficulty selector, then a large existing scene beside its invitation and primary Start/Continue action. On phones the artwork sits above the invitation. Read/Join/Keep describe the path below; ordinary practice remains accessible. Signature interaction: the story's last illustrated scene becomes the doorway to talking with its character. No decorative animation; retain visible stable content and native navigation.
 
@@ -38,7 +38,7 @@ The independent finish review returned ship with no material fixes. The final va
 
 ## Three-story expansion
 
-The library now contains eleven stories in each language: six Easy and five A little harder. The new stories appear first within their difficulty group and participate in daily rotation, without changing existing story IDs or saved progress.
+This expansion brought the library to eleven stories in each language: six Easy and five A little harder. The new stories appear first within their difficulty group and participate in daily rotation, without changing existing story IDs or saved progress.
 
 | Story | Level | Conversation partner |
 |---|---|---|
@@ -51,3 +51,19 @@ Each has Swedish/Spanish sentence pairs, contextual word and expression glosses,
 The asset prompts and reference chain are recorded in `docs/new-story-art.json`. Images were generated with the built-in image tool, then resized and encoded to WebP for the app. Existing artwork was not replaced.
 
 Validation includes all three new story readers in both languages, paid-call gating, word and sentence saves, character handoffs, and simulated WebRTC conversation/end/phrase-save checks. Live OpenAI checks used typed learner turns with spoken character output for all six new character/language combinations. The first picnic check produced an incorrect Swedish apple article; the story's instructions gained curated noun/adjective examples, and a targeted live recheck returned “två gröna äpplen” correctly. This is not a guarantee of error-free generated dialogue. Real phone microphone recognition was not tested in this content update.
+
+## Everyday stories — 11 November 2026
+
+Three more paired stories bring the library to fourteen per language: eight Easy and six A little harder.
+
+| Story | Level | Conversation partner |
+|---|---|---|
+| Fel tårta / La torta equivocada | Easy | Valentina, planning what to bring after collecting the correct cake |
+| En bok för resan / Un libro para el viaje | Easy | Elena, reading outside a bookshop before tomorrow's journey |
+| Radion som fick liv igen / La radio volvió a sonar | A little harder | Esteban, remembering music after his old radio starts working |
+
+Each has curated Swedish/Spanish word and expression lookups, full-sentence translations, a cover and one ending illustration. Reading and lookups require no paid API call. Saved phrases, progress, difficulty selection and daily rotation reuse the existing flows; no database migration or changes to existing story IDs are needed.
+
+Built-in image generation produced the six assets. Each scene references its own cover for character continuity. The files live under `public/story-art/wrong-cake`, `journey-book` and `repaired-radio`; full prompts and source/reference filenames are in `docs/everyday-story-art.json`. WebP delivery assets total about 905 KiB.
+
+The browser check covers the six most recently added readers in both languages, including image loading, word/sentence lookup, save/reload, completion and character handoff. These checks use fictional demo data and block paid calls. Unit checks cover every story's bilingual content, artwork, rotation and voice scenario mapping. Actual phone microphone conversations with the three new characters remain a manual check.

@@ -1,0 +1,42 @@
+{
+  "tool": "Built-in image_gen",
+  "created": "2026-11-11",
+  "notes": "Each interior scene uses its story cover as the identity reference. Resized without cropping to 540x720 covers and 960x640 scenes, then encoded as WebP quality 82 for mobile delivery.",
+  "covers": [
+    {
+      "file": "public/story-art/wrong-cake/cover.webp",
+      "source": "exec-02cd17c5-6502-4126-b18b-4735b02d9f17.png",
+      "prompt": "Use case illustration-story. Create a vertical 3:4 full-bleed book cover without any text, letters, border or watermark. Warm textured gouache and colored-pencil illustration for adult language learners, expressive natural faces, paper texture, rich colors and cozy Chilean everyday setting. At a small Chilean bakery counter, adult Valentina with olive skin, straight black chin-length bob, round gold earrings, teal sweater and dark jeans looks puzzled at a WHITE cake with red strawberries inside an open cardboard box. Across the counter baker Bruno, medium tan skin, short dark curls, clean shaven, cream shirt and burgundy apron, smiles kindly. A second closed cake box is on a shelf behind him. Two people only. The opened cake is WHITE strawberry cream, no chocolate, no writing on cake. Beautiful welcoming cover composition."
+    },
+    {
+      "file": "public/story-art/journey-book/cover.webp",
+      "source": "exec-422e97a0-dd38-479e-9f0e-a6adc196d82a.png",
+      "prompt": "Use case illustration-story. Create a vertical 3:4 full-bleed book cover with no text, letters, border or watermark. Warm textured gouache and colored-pencil illustration for adult language learners, expressive natural faces, paper texture and cozy Chilean everyday setting. Adult Elena with warm brown skin, long black braid over her left shoulder, mustard cardigan over white top, navy trousers and small rust-red backpack is inside a little bookshop. She holds a SMALL green paperback with blank cover at chest height, pleased. Bookseller Andrés, about fifty, olive skin, short salt-and-pepper hair, rectangular glasses, blue shirt and beige trousers, gestures toward the little book. Warm wood bookshelves, a large thick navy book rests on counter. Exactly two adults. No readable titles or lettering anywhere."
+    },
+    {
+      "file": "public/story-art/repaired-radio/cover.webp",
+      "source": "exec-fec4a76c-5903-49c1-a15d-82aa7bf9b76b.png",
+      "prompt": "Use case illustration-story. Create a vertical 3:4 full-bleed book cover without text, letters, border or watermark. Warm textured gouache and colored-pencil illustration for adult language learners, expressive natural faces, paper texture, rich colors, cozy Chilean apartment. Adult Lucía, light olive skin, shoulder-length dark brown curly hair, coral sweater and blue jeans, sits beside her grandfather Esteban, medium tan skin, short silver hair, silver moustache, sage green cardigan over cream shirt, brown trousers. Both smile at a small vintage portable burgundy-red plastic battery radio sitting on their wooden kitchen table. Radio has cream speaker grille and two round cream knobs, no writing. A white mug and folded cloth on table, late afternoon window light. Exactly two adults. Main storytelling focus their shared pleasure at hearing music again."
+    }
+  ],
+  "scenes": [
+    {
+      "file": "public/story-art/wrong-cake/sentence-8.webp",
+      "reference": "exec-02cd17c5-6502-4126-b18b-4735b02d9f17.png",
+      "source": "exec-bdc2c1c6-d85e-4cb8-b516-d98445d62569.png",
+      "prompt": "Create ONE horizontal 3:2 interior story illustration using this cover as a strict character and style reference. Match both faces, hair, skin, clothing, gold earrings, brown shoulder strap, bakery setting and textured gouache style. Show the ending: Bruno in burgundy apron has opened the OTHER cake box, containing a brown CHOCOLATE cake with chocolate frosting, no strawberries. Valentina with chin-length black bob and teal sweater now smiles happily at the correct chocolate cake. Bruno smiles apologetically. The earlier white strawberry cake is no longer in frame. One open box, one brown chocolate cake, exactly two adults. New slightly wider composition, cake clearly visible. No text or writing."
+    },
+    {
+      "file": "public/story-art/journey-book/sentence-8.webp",
+      "reference": "exec-422e97a0-dd38-479e-9f0e-a6adc196d82a.png",
+      "source": "exec-f735bbda-aaf6-4543-bfe2-a0dfa789911d.png",
+      "prompt": "Create ONE horizontal 3:2 interior story illustration using this cover as strict reference for Elena's face, long black braid over left shoulder, skin tone, mustard cardigan, white shirt, navy trousers, silver earrings and rust-red backpack. Match warm textured gouache and colored-pencil style exactly. A NEW moment after buying the book: Elena is ALONE seated on a wooden bench outside the same small Chilean bookshop, absorbed in reading the small green paperback OPEN in her hands. Her rust-red backpack is beside her on the bench. Afternoon sun, welcoming wood-framed bookshop window behind her, colorful hillside neighborhood. Full seated pose, quiet spacious composition. No Andrés or other people; no bus yet. No readable letters or text, no watermark."
+    },
+    {
+      "file": "public/story-art/repaired-radio/sentence-10.webp",
+      "reference": "exec-fec4a76c-5903-49c1-a15d-82aa7bf9b76b.png",
+      "source": "exec-e2531646-bf04-4a7e-8907-4da3c600c578.png",
+      "prompt": "Create ONE horizontal 3:2 interior story illustration using this cover as a strict reference for BOTH characters and radio. Keep Lucía's shoulder-length dark curls, hoop earrings, coral sweater, blue jeans and olive skin; grandfather Esteban's silver hair and moustache, sage cardigan, cream shirt, brown trousers and tan skin. Same warm textured gouache style and kitchen. NEW moment: both are STANDING beside the kitchen table, smiling, doing a simple gentle dance step together with one pair of hands joined. Show full bodies and natural feet on the floor, space to move. The same small burgundy red portable radio with cream grille and two cream knobs sits on the table behind them playing music, alongside the folded cloth and mug. No musical symbols or text, no other people, no tools or repair work. Warm affectionate everyday scene."
+    }
+  ]
+}

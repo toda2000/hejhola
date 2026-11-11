@@ -43,7 +43,7 @@ test('unread stories come first and the finished library still rotates', () => {
   assert.notEqual(chooseStory(all, 'es', '2026-11-8', 'Easy', { id: 'after-work', startedAt: '2026-11-06' }).id, 'after-work')
 })
 test('every published story has one continuation in both languages and invalid IDs stay rejected', () => {
-  assert.equal(stories.length, 11)
+  assert.equal(stories.length, 14)
   assert.equal(new Set(stories.map(s => s.id)).size, stories.length)
   assert.equal(new Set(storyConversations.map(s => s.id)).size, storyConversations.length)
   assert.deepEqual(storyConversations.map(s => s.id).sort(), stories.map(s => s.id).sort())
