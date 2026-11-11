@@ -112,6 +112,18 @@ Story and speaking collections enter daily review automatically unless the learn
 
 Migration `008_learning_activity.sql` was applied to the existing project on 2026-11-07. It adds optional word metadata, own-account learning progress and `record_learning_activity`, and activates only saved collections with no existing on/off preference. Existing word IDs, schedules and practice records are preserved. `supabase/tests/008_learning_activity.sql` verifies duplicate completion, retries, language separation, stale updates and account isolation inside a rolled-back transaction.
 
+### Word lists, device voices and the Practice page
+
+**Import a list** in a personal collection still takes one Swedish - Spanish pair per line. Lines without a translation, one word or phrase each, now offer **Suggest translations**. Choose whether those words are Swedish or Spanish; it defaults to the language the account is learning. Suggestions are written back into the list as ordinary pairs, and nothing is saved until **Import words**. Read and correct them first: they are AI output, and a word the model is unsure of is left without a suggestion. Leading bullets and numbering from a copied worksheet are ignored. Up to 40 words are sent per request.
+
+`netlify/functions/translate-words.mjs` verifies household sign-in and uses the existing two-cent `translate` reservation with the same model and request/output bounds as an interpreter translation. No migration is needed. Demo mode never calls it. Like the other functions it exists only after a Netlify deploy.
+
+Listening exercises use the device's own voices. For Spanish the app now prefers a Chilean voice, then other Latin American voices, and uses a voice from Spain only when nothing else is installed. **Settings → Sound & voice** names the voice in use on that device and can play a sample. The app cannot install voices; if Settings reports a voice from Spain, add a Latin American Spanish voice in the device's text-to-speech settings.
+
+**Practice** shows a small core (stories, speaking, interpreter, flashcards, writing a translation, saved words) plus any exercise the signed-in learner finished a round of in the last 30 days. The rest sit under **More exercises**, and search and the category tabs still look through all of them. Nothing is removed or locked, and each account sees its own list. If the history cannot be loaded and no earlier list is stored on the device, every exercise is shown.
+
+Automated checks cover voice ranking, list parsing, the suggestion server with mocked account, allowance and OpenAI responses, and browser runs with fictional demo data and mocked servers. No real OpenAI translation request, real account or physical phone was used; suggestion quality and the voices actually installed on each phone are a human check.
+
 ### Live Interpreter
 
 From Today or Practice, open **Live Interpreter**, choose the language each person reads, and tap **Start conversation**. Lay the phone flat with the top edge toward your partner. By default, Spanish captions face the person across the table and Swedish captions face you. Each half keeps its latest incoming translation visible with the original underneath. Either person can speak again after a pause or end the conversation using the button facing them. Ending releases the mic immediately while the last caption finishes. In review, **Caption timing** shows the delay from detected speech to the first translated text for each turn.

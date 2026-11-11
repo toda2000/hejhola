@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { isDemo, supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchStarredIds, setStarred } from '../lib/focus'
 import { outbox, flushPractice } from '../lib/writes'
 import { errorMessage, fetchAll } from '../lib/data'
 import { ErrorNotice, Loading } from '../components/UI'
-import type { Pack, Word } from '../lib/types'
+import AiAllowance from '../components/AiAllowance'
+import { MAX_SUGGESTIONS, applyTranslations, parseImport, untranslated } from '../lib/word-import'
+import { requestTranslations } from '../lib/word-import-api'
+import type { Language, Pack, Word } from '../lib/types'
 
 export default function PackDetail() {
   const { id } = useParams(),
-    { session } = useAuth(),
+    { session, profile } = useAuth(),
     navigate = useNavigate()
   const userId = session?.user.id
   const [pack, setPack] = useState<Pack | null>(null),
@@ -26,6 +29,38 @@ export default function PackDetail() {
   const [importing, setImporting] = useState(false),
     [notice, setNotice] = useState<string | null>(null)
   const [editing, setEditing] = useState<Word | null>(null)
+  // Words pasted without a translation are usually in the language being learnt.
+  const [listLanguage, setListLanguage] = useState<Language | null>(null),
+    [suggesting, setSuggesting] = useState(false),
+    [suggestNotice, setSuggestNotice] = useState<{ text: string; failed: boolean } | null>(null)
+  const pastedIn = listLanguage ?? profile?.target_language ?? 'sv'
+  const waiting = untranslated(importText)
+  async function suggest() {
+    const batch = waiting.slice(0, MAX_SUGGESTIONS)
+    if (!batch.length || suggesting || isDemo) return
+    setSuggesting(true)
+    setSuggestNotice(null)
+    try {
+      const translations = await requestTranslations(pastedIn, batch)
+      const found = new Map(batch.map((word, index) => [word, translations[index] ?? '']))
+      const filled = [...found.values()].filter(Boolean).length
+      // The list may have been edited while the request was running.
+      setImportText((current) => applyTranslations(current, pastedIn, found))
+      setSuggestNotice({
+        failed: false,
+        text:
+          `${filled} ${filled === 1 ? 'suggestion' : 'suggestions'} added to your list. Read each one and correct anything that is off, then choose Import words.` +
+          (filled < batch.length ? ` ${batch.length - filled} had no confident translation; type those yourself.` : ''),
+      })
+    } catch (e) {
+      setSuggestNotice({
+        failed: true,
+        text: e instanceof Error && e.message ? e.message : 'Suggestions are unavailable right now. You can still type the translations yourself.',
+      })
+    } finally {
+      setSuggesting(false)
+    }
+  }
   const load = useCallback(async () => {
     if (!id || !userId) return
     setLoading(true)
@@ -171,18 +206,15 @@ export default function PackDetail() {
       const seen = new Set(words.map((w) => `${w.sv}\u0000${w.es}`)),
         rows: { pack_id: string; sv: string; es: string }[] = []
       let duplicates = 0,
-        skipped = 0
-      for (const line of importText
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean)) {
-        const parts = line.split(/\t| - |;/)
-        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+        skipped = 0,
+        untranslatedLines = 0
+      for (const line of parseImport(importText)) {
+        if (line.kind !== 'pair') {
           skipped++
+          if (line.kind === 'single') untranslatedLines++
           continue
         }
-        const sv = parts[0].trim(),
-          es = parts[1].trim(),
+        const { sv, es } = line,
           key = `${sv}\u0000${es}`
         if (seen.has(key)) {
           duplicates++
@@ -202,8 +234,12 @@ export default function PackDetail() {
       }
       await load()
       setImportText('')
+      setSuggestNotice(null)
       setNotice(
-        `${added} added · ${duplicates + rows.length - added} duplicates · ${skipped} invalid lines.`,
+        `${added} added · ${duplicates + rows.length - added} duplicates · ${skipped} invalid lines.` +
+          (untranslatedLines
+            ? ` ${untranslatedLines} of those had no translation and were left out.`
+            : ''),
       )
     })
   }
@@ -282,7 +318,8 @@ export default function PackDetail() {
           <h2>A few words at once</h2>
           <p>
             One Swedish - Spanish pair per line. Tabs and semicolons also work.
-            Existing pairs are skipped.
+            Existing pairs are skipped. Paste words without a translation, one
+            per line, to get suggestions first.
           </p>
           <label htmlFor="import-list">Your word list</label>
           <textarea
@@ -292,6 +329,47 @@ export default function PackDetail() {
             onChange={(e) => setImportText(e.target.value)}
             placeholder={'hund - el perro\nkatt - el gato'}
           />
+          {waiting.length > 0 && (
+            <div className="import-suggest">
+              <p>
+                {waiting.length === 1
+                  ? '1 word has no translation yet.'
+                  : `${waiting.length} words have no translation yet.`}
+              </p>
+              <label htmlFor="import-language">Those words are in</label>
+              <select
+                id="import-language"
+                value={pastedIn}
+                onChange={(e) => setListLanguage(e.target.value as Language)}
+                disabled={suggesting}
+              >
+                <option value="sv">Swedish</option>
+                <option value="es">Spanish</option>
+              </select>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => void suggest()}
+                disabled={busy || suggesting || isDemo}
+              >
+                {suggesting ? 'Looking up translations…' : 'Suggest translations'}
+              </button>
+              <p>
+                {isDemo
+                  ? 'Suggestions use paid AI and are switched off in the demo.'
+                  : 'Suggestions come from AI and use the shared allowance. They are written into your list so you can correct them before anything is saved.' +
+                    (waiting.length > MAX_SUGGESTIONS
+                      ? ` ${MAX_SUGGESTIONS} words at a time; choose the button again for the rest.`
+                      : '')}
+              </p>
+              <AiAllowance refresh={String(suggesting)} />
+            </div>
+          )}
+          {suggestNotice && (
+            <p className={suggestNotice.failed ? 'voice-notice' : 'save-notice'} role={suggestNotice.failed ? 'alert' : 'status'}>
+              {suggestNotice.text}
+            </p>
+          )}
           <button
             className="button primary"
             onClick={() => void runImport()}

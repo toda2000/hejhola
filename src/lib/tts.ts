@@ -1,23 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { Language } from './types'
+import { pickVoice } from './voice-pick'
 
 // Browser text-to-speech for the listening games. No API costs, no audio
 // files; quality depends on the device's installed voices.
 
-const LANG_TAGS: Record<Language, string> = { sv: 'sv', es: 'es' }
-const FULL_TAGS: Record<Language, string> = { sv: 'sv-SE', es: 'es-ES' }
+// Used only until the device has reported its voices; a listed voice always
+// wins over this tag. es-MX asks for a Latin American voice rather than Spain's.
+const FULL_TAGS: Record<Language, string> = { sv: 'sv-SE', es: 'es-MX' }
 
 export function findVoice(lang: Language): SpeechSynthesisVoice | null {
   if (!('speechSynthesis' in window)) return null
-  const voices = window.speechSynthesis.getVoices()
-  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(LANG_TAGS[lang]))
-  if (matching.length === 0) return null
-  // Prefer higher-quality remote voices (Google/Microsoft Online), then any.
-  return (
-    matching.find((v) => !v.localService) ??
-    matching.find((v) => v.default) ??
-    matching[0]
-  )
+  return pickVoice(window.speechSynthesis.getVoices(), lang)
 }
 
 export function speak(text: string, lang: Language, rate = 0.9, explicit = false): void {

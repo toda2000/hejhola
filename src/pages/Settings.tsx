@@ -4,6 +4,10 @@ import { supabase } from '../lib/supabase'
 import { errorMessage } from '../lib/data'
 import { setSoundEnabled, soundEnabled } from '../lib/sound'
 import { MASCOTS, Mascot } from '../components/Mascot'
+import { findVoice, speak, useVoiceAvailable } from '../lib/tts'
+import { isSpainVoice } from '../lib/voice-pick'
+import { LANGUAGE_NAMES } from '../lib/types'
+const VOICE_SAMPLE = { sv: 'Hej! Hur mår du idag?', es: '¡Hola! ¿Cómo estás hoy?' }
 export default function Settings() {
   const { session, profile, refreshProfile, signOut } = useAuth()
   const [goal, setGoal] = useState(profile?.daily_goal ?? 30)
@@ -13,6 +17,9 @@ export default function Settings() {
   )
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const target = profile?.target_language ?? 'es'
+  const voiceReady = useVoiceAvailable(target)
+  const deviceVoice = voiceReady ? findVoice(target) : null
   async function save(values: Record<string, unknown>) {
     if (!session || busy) return
     setBusy(true)
@@ -100,6 +107,24 @@ export default function Settings() {
             }}
           />
         </label>
+        <p className="voice-notice" role="status">
+          {voiceReady === null
+            ? 'Checking the voices on this device…'
+            : deviceVoice
+              ? `${LANGUAGE_NAMES[target]} listening voice on this device: ${deviceVoice.name} (${deviceVoice.lang}).`
+              : `This device has no ${LANGUAGE_NAMES[target]} voice, so listening exercises stay silent.`}
+          {deviceVoice && target === 'es' && isSpainVoice(deviceVoice) &&
+            ' This is a voice from Spain. Add a Latin American Spanish voice in the device’s text-to-speech settings for pronunciation closer to Chile.'}
+        </p>
+        {deviceVoice && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => speak(VOICE_SAMPLE[target], target, 0.9, true)}
+          >
+            Hear this voice
+          </button>
+        )}
       </section>
       <section className="settings-panel">
         <h2>Your study companion</h2>

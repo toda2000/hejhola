@@ -1,144 +1,111 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { supabase } from '../lib/supabase'
 import { useVoiceAvailable } from '../lib/tts'
 import { Icon } from '../components/UI'
+import { RECENT_DAYS, exerciseKinds, exercises, splitExercises } from '../content/exercises'
+import type { Exercise } from '../content/exercises'
 
-const games = [
-  ['practice/stories', 'Stories', 'Read a short story with word and sentence translations.', 'Context', 'words'],
-  ['practice/interpreter', 'Live Interpreter', 'Read two-way captions while you talk together.', 'Context', 'chat'],
-  ['practice/speaking', 'Practice speaking', 'Chat freely or speak at a bakery, café or market.', 'Context', 'chat'],
-  [
-    'flashcards',
-    'Flashcards',
-    'Review words with spaced repetition.',
-    'Recall',
-    'layers',
-  ],
-  [
-    'games/type',
-    'Write a translation',
-    'Recall the translation without hints.',
-    'Recall',
-    'write',
-  ],
-  [
-    'games/choice',
-    'Multiple choice',
-    'Pick the translation from four options.',
-    'Recall',
-    'check',
-  ],
-  [
-    'games/articles',
-    'Articles',
-    'Practise en, ett, el and la.',
-    'Recall',
-    'words',
-  ],
-  [
-    'games/blank',
-    'Fill the gap',
-    'Complete an example sentence.',
-    'Context',
-    'write',
-  ],
-  [
-    'games/builder',
-    'Build a sentence',
-    'Arrange phrases in the right order.',
-    'Context',
-    'layers',
-  ],
-  [
-    'games/boss',
-    'Conversations',
-    'Practise replies at a café, a market and more.',
-    'Context',
-    'chat',
-  ],
-  [
-    'games/tricky',
-    'Tricky words',
-    'Repeat words you have missed before.',
-    'Focus',
-    'target',
-  ],
-  [
-    'games/starred',
-    'Saved words',
-    'Review the words you have starred.',
-    'Focus',
-    'target',
-  ],
-  [
-    'games/hear',
-    'Listen & choose',
-    'Match a spoken word to its meaning.',
-    'Listening',
-    'audio',
-  ],
-  [
-    'games/dictation',
-    'Dictation',
-    'Write the word you hear.',
-    'Listening',
-    'write',
-  ],
-  [
-    'games/memory',
-    'Memory pairs',
-    'Match pairs across both languages.',
-    'Play',
-    'grid',
-  ],
-  [
-    'games/scramble',
-    'Letter shuffle',
-    'Rebuild a word from shuffled letters.',
-    'Play',
-    'shuffle',
-  ],
-  [
-    'games/blitz',
-    'One-minute sprint',
-    'Answer as many words as you can in 60 seconds.',
-    'Play',
-    'bolt',
-  ],
-  [
-    'games/falling',
-    'Falling words',
-    'Choose the meaning before the word lands.',
-    'Play',
-    'bolt',
-  ],
-  [
-    'games/hangman',
-    'Letter by letter',
-    'Find a word one letter at a time.',
-    'Play',
-    'words',
-  ],
-  [
-    'games/rain',
-    'Word rain',
-    'Catch sentence fragments in the right order.',
-    'Play',
-    'layers',
-  ],
-]
-const categories = ['Recall', 'Context', 'Focus', 'Listening', 'Play']
+// The last known list keeps the page steady while the fresh one loads.
+const recentKey = (user: string) => 'hejhola-recent-games:' + user
+function readRecent(user: string | undefined): string[] | null {
+  if (!user) return null
+  try {
+    const value = JSON.parse(localStorage.getItem(recentKey(user)) || 'null')
+    return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : null
+  } catch {
+    return null
+  }
+}
+
+function ExerciseGroups({ rows, voice }: { rows: Exercise[]; voice: boolean | null }) {
+  return (
+    <>
+      {exerciseKinds.map((kind) => {
+        const group = rows.filter((exercise) => exercise.kind === kind)
+        return group.length ? (
+          <section
+            key={kind}
+            className="exercise-group"
+            data-kind={kind}
+            aria-label={kind + ' exercises'}
+          >
+            <h2>{kind}</h2>
+            <div className="exercise-list">
+              {group.map(({ path, title, description, icon }) => (
+                <Link to={'/' + path} key={path} className="exercise-row">
+                  <span className="exercise-icon">
+                    <Icon name={icon} size={23} />
+                  </span>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                    {kind === 'Listening' && voice === false && (
+                      <small className="voice-notice">
+                        A voice for this language is needed.
+                      </small>
+                    )}
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null
+      })}
+    </>
+  )
+}
+
 export default function Practice() {
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
+  const userId = session?.user.id
   const voice = useVoiceAvailable(profile?.target_language ?? 'es')
   const [category, setCategory] = useState('All')
   const [search, setSearch] = useState('')
-  const filtered = games.filter(
-    (g) =>
-      (category === 'All' || g[3] === category) &&
-      (g[1] + ' ' + g[2]).toLowerCase().includes(search.toLowerCase()),
+  const [recent, setRecent] = useState<string[] | null>(() => readRecent(userId))
+  const [unknown, setUnknown] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    const since = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString()
+    void supabase
+      .from('game_sessions')
+      .select('game_type')
+      .eq('user_id', userId)
+      .gte('played_at', since)
+      .order('played_at', { ascending: false })
+      .limit(500)
+      .then(({ data, error }) => {
+        if (!alive) return
+        // Without any history to go on, hide nothing.
+        if (error) return setUnknown(true)
+        const types = [...new Set(((data ?? []) as { game_type: string }[]).map((row) => row.game_type))]
+        setUnknown(false)
+        setRecent(types)
+        try {
+          localStorage.setItem(recentKey(userId), JSON.stringify(types))
+        } catch {
+          /* The list is reloaded next time. */
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [userId])
+  const filtering = category !== 'All' || search.trim() !== ''
+  const filtered = exercises.filter(
+    (exercise) =>
+      (category === 'All' || exercise.kind === category) &&
+      (exercise.title + ' ' + exercise.description).toLowerCase().includes(search.trim().toLowerCase()),
   )
+  // Search and the category tabs always look through every exercise.
+  const { shown, more } =
+    filtering || (unknown && recent === null)
+      ? { shown: filtered, more: [] }
+      : splitExercises(filtered, recent ?? [])
   return (
     <div className="studio-page">
       <div className="page-heading">
@@ -154,7 +121,7 @@ export default function Practice() {
       </div>
       <div className="practice-tools">
         <div className="filter-tabs" aria-label="Filter exercises">
-          {['All', ...categories].map((c) => (
+          {['All', ...exerciseKinds].map((c) => (
             <button
               key={c}
               className={category === c ? 'selected' : ''}
@@ -176,40 +143,30 @@ export default function Practice() {
         </label>
       </div>
       <p className="exercise-count" aria-live="polite">
-        {filtered.length} {filtered.length === 1 ? 'exercise' : 'exercises'}
+        {shown.length} {shown.length === 1 ? 'exercise' : 'exercises'}
+        {more.length > 0 && ` · ${more.length} more below`}
       </p>
-      {categories.map((kind) => {
-        const rows = filtered.filter((g) => g[3] === kind)
-        return rows.length ? (
-          <section
-            key={kind}
-            className="exercise-group"
-            data-kind={kind}
-            aria-label={kind + ' exercises'}
+      <ExerciseGroups rows={shown} voice={voice} />
+      {more.length > 0 && (
+        <section className="more-exercises" aria-label="More exercises">
+          <button
+            type="button"
+            className="button secondary"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
           >
-            <h2>{kind}</h2>
-            <div className="exercise-list">
-              {rows.map(([path, title, description, , icon]) => (
-                <Link to={'/' + path} key={path} className="exercise-row">
-                  <span className="exercise-icon">
-                    <Icon name={icon} size={23} />
-                  </span>
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{description}</small>
-                    {kind === 'Listening' && voice === false && (
-                      <small className="voice-notice">
-                        A voice for this language is needed.
-                      </small>
-                    )}
-                  </span>
-                  <Icon name="chevron" size={18} />
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null
-      })}
+            {open ? 'Hide other exercises' : `More exercises (${more.length})`}
+          </button>
+          {open && (
+            <>
+              <p className="exercise-count">
+                You have not finished a round of these in the last {RECENT_DAYS} days. Play one and it moves back up.
+              </p>
+              <ExerciseGroups rows={more} voice={voice} />
+            </>
+          )}
+        </section>
+      )}
       {!filtered.length && (
         <p className="empty-copy">
           No exercises match. Try another word or category.

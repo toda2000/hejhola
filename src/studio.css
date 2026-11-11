@@ -1085,6 +1085,21 @@ h3 {
   color: var(--muted);
   margin: 20px 0;
 }
+.import-suggest {
+  margin: 4px 0 18px;
+  padding-top: 4px;
+  border-top: 2px solid var(--line);
+}
+.import-suggest label {
+  display: block;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.more-exercises {
+  margin: 6px 0 29px;
+  padding-top: 20px;
+  border-top: 2px solid var(--line);
+}
 .exercise-group {
   margin-bottom: 29px;
   --skill: #339f75;
