@@ -1,5 +1,7 @@
 # HejHola
 
+[![CI](https://github.com/toda2000/hejhola/actions/workflows/ci.yml/badge.svg)](https://github.com/toda2000/hejhola/actions/workflows/ci.yml)
+
 A Swedish–Spanish language studio for two people learning in opposite directions: a Swedish speaker learning Chilean Spanish and a Spanish speaker learning Swedish. A shared word collection, short recall exercises, illustrated stories and spoken conversations sit on top of a spaced repetition schedule.
 
 **[Open the demo](https://hejhola.netlify.app/?demo=es)** as a Spanish learner, or [as a Swedish learner](https://hejhola.netlify.app/?demo=sv).
@@ -68,6 +70,8 @@ npm run build
 npm run test:browser
 ```
 
+GitHub Actions runs the linter, the unit tests and the build on every push to `main` and on every pull request.
+
 Unit tests cover answer matching, accents, sentence alternatives, review intervals, history pagination, streak rules and queue failure/reload/account isolation. The browser check and the voice regression checks are described in [checks and testing](docs/testing.md).
 
 ## Files to start with
@@ -105,3 +109,5 @@ The visual direction draws on [Duolingo's guided learning path](https://blog.duo
 Nunito is served locally under the SIL Open Font License in `public/fonts/OFL-Nunito.txt` and included in the offline application cache. Demo pages make no external font requests.
 
 The story illustrations were generated with an image model. The prompts are recorded in `docs/new-story-art.json` and `docs/everyday-story-art.json`.
+
+Copyright © 2026 Tobias. All rights reserved.

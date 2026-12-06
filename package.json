@@ -1,5 +1,6 @@
 {
   "name": "hejhola",
+  "description": "Swedish–Spanish language studio for two learners: spaced repetition, illustrated stories and live voice practice.",
   "private": true,
   "version": "0.0.0",
   "type": "module",
