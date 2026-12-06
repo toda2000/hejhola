@@ -153,7 +153,7 @@ let proc, server, ws
   assert.match(await ev('document.body.innerText'), /Luca/)
   await ev("document.fonts.load('900 16px Nunito')")
   assert.equal(await ev("document.fonts.check('900 16px Nunito')"), true)
-  await ev("document.querySelector('.review-step a').click()")
+  await ev("document.querySelector('.journey-review a').click()")
   await wait(700)
   assert.match(await ev('document.body.innerText'), /Show answer/)
   await ev("document.querySelector('.round-quit').click()")
